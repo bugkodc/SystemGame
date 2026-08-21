@@ -1,6 +1,6 @@
 ---
 title: "Kiến trúc C4"
-description: "Mô hình C4 của StudentRush — sơ đồ Context, Container và Component tương tác được, sinh ra từ model.c4."
+description: "Mô hình C4 của StudentRush — sơ đồ Context, Container và Component đối chiếu trực tiếp với source."
 ---
 
 import DiagramView from '../../components/DiagramView.tsx';
@@ -9,53 +9,79 @@ export const base = import.meta.env.BASE_URL;
 
 export const links = {
   'studentRush': '/systems/architecture/',
-  'studentRush.client': '/systems/architecture/',
-  'studentRush.server': '/systems/architecture/',
+  'studentRush.match': '/systems/match-flow/',
   'studentRush.world': '/systems/architecture/',
+  'studentRush.pawn': '/systems/input/',
+  'studentRush.presentation': '/systems/theme-decorator/',
+  'studentRush.dataLayer': '/systems/save-data/',
   'studentRush.content': '/reference/data-tables/',
   'studentRush.save': '/systems/save-data/',
   'studentRush.editor': '/guides/debugging/',
-  'studentRush.client.inputBuffer': '/systems/input/',
-  'studentRush.client.movement': '/systems/movement-net/',
-  'studentRush.client.playerController': '/systems/movement-net/',
-  'studentRush.client.gridStream': '/systems/grid-map/',
-  'studentRush.client.abilities': '/systems/input/',
-  'studentRush.client.gridVisualizer': '/systems/theme-decorator/',
-  'studentRush.client.hud': '/systems/match-flow/',
-  'studentRush.client.playerData': '/systems/save-data/',
-  'studentRush.server.gameMode': '/systems/match-flow/',
-  'studentRush.server.gameState': '/systems/match-flow/',
-  'studentRush.server.playerState': '/systems/match-flow/',
-  'studentRush.server.ruler': '/systems/match-flow/',
+
+  'studentRush.match.gameMode': '/systems/match-flow/',
+  'studentRush.match.gameState': '/systems/match-flow/',
+  'studentRush.match.playerState': '/systems/match-flow/',
+  'studentRush.match.ruler': '/systems/match-flow/',
+
   'studentRush.world.net': '/systems/network/',
   'studentRush.world.grid': '/systems/grid-map/',
   'studentRush.world.obstacle': '/systems/obstacle/',
   'studentRush.world.landing': '/systems/obstacle/',
   'studentRush.world.wall': '/systems/border/',
+  'studentRush.world.difficulty': '/reference/settings/',
   'studentRush.world.decorator': '/systems/theme-decorator/',
+
+  'studentRush.pawn.inputBuffer': '/systems/input/',
+  'studentRush.pawn.playerController': '/systems/movement-net/',
+  'studentRush.pawn.gridStream': '/systems/grid-map/',
+  'studentRush.pawn.character': '/systems/movement-net/',
+  'studentRush.pawn.abilities': '/systems/input/',
+  'studentRush.pawn.movement': '/systems/movement-net/',
+
+  'studentRush.presentation.gridVisualizer': '/systems/grid-map/',
+  'studentRush.presentation.obstacleVisualizer': '/systems/obstacle/',
+  'studentRush.presentation.borderVisualizer': '/systems/border/',
+  'studentRush.presentation.actorPool': '/systems/obstacle/',
+  'studentRush.presentation.hud': '/systems/match-flow/',
+
+  'studentRush.dataLayer.playerData': '/systems/save-data/',
+  'studentRush.dataLayer.saveSub': '/systems/save-data/',
 };
 
-Trang này là **mô hình C4** của StudentRush: cùng một kiến trúc nhìn ở bốn độ phóng
-khác nhau, từ "ai dùng game này" xuống tới "class nào gọi class nào".
+Trang này là **mô hình C4** của StudentRush: cùng một kiến trúc nhìn ở ba mức phóng,
+từ "ai dùng game này" xuống tới "class nào gọi class nào".
 
 Sơ đồ được viết bằng text trong [`likec4/current/model.c4`](https://github.com/bugkodc/SystemGame/blob/main/likec4/current/model.c4)
-và compile lúc build. Nghĩa là: **model sai thì build gãy**, không có chuyện sơ đồ
-lệch khỏi thực tế mà không ai biết. Đổi kiến trúc thì sửa `model.c4` trong cùng
-changelist, y như quy ước đã ghi ở [Tổng quan](/).
+và compile lúc build. Model sai cú pháp hoặc trỏ tới element không tồn tại thì **build
+gãy** — không có chuyện sơ đồ trắng lặng lẽ lọt ra ngoài.
 
 Sơ đồ **kéo, thu phóng và bấm được**. Bấm vào một khối sẽ mở trang tài liệu của hệ
 thống đó. Bên dưới mỗi sơ đồ đều có link chữ tương đương — sơ đồ chỉ là phần tăng
 cường, không phải con đường duy nhất.
 
-:::note[Chỉ mô tả nhánh GAS đang chạy]
+:::caution[Đọc chiều mũi tên cho đúng]
+Mũi tên ở đây nghĩa là **"gọi / phụ thuộc vào"**, không phải "gửi dữ liệu cho". Mọi quan
+hệ đều được đối chiếu với `GetSubsystem<>`, delegate và lời gọi hàm trong
+`Source/StudentRush/`. Ba chỗ hay bị vẽ ngược:
+
+- `GameMode` gọi **xuống** Obstacle và Border, không phải chúng báo **lên** GameMode.
+  Hai subsystem đó không biết GameMode tồn tại.
+- `GridSubsystem` phụ thuộc `BorderSubsystem` (hỏi `GetTrimRow()`), không phải ngược lại.
+- `GridSubsystem` **không** đọc `NetSubsystem`. Sinh bản đồ là hàm thuần của
+  `(seed, row)` — không có trục thời gian nên không cần đồng hồ.
+:::
+
+:::note[Phạm vi]
 `Legacy/`, `V2/`, `NetSimple/`, `StepLock/` và `Config/` cố tình **không** có mặt trong
-mô hình này. Chúng vẫn biên dịch được nhưng không nằm trong luồng game hiện tại —
-xem bảng phân biệt ở [Bản đồ hệ thống](/systems/architecture/).
+mô hình này — xem bảng phân biệt ở [Bản đồ hệ thống](/systems/architecture/).
+
+Ngược lại, `BackendSubsystem/Online/` (Nakama) **có** trong mô hình vì nó đang chạy
+thật, dù chưa trang tài liệu nào mô tả nó. Đó là một lỗ hổng đã biết của bộ docs này.
 :::
 
 ## C1 · Bối cảnh
 
-Ai đụng vào hệ thống này, và đụng để làm gì.
+Ai đụng vào hệ thống này, và hệ thống phụ thuộc dịch vụ ngoài nào.
 
 <DiagramView
   client:only="react"
@@ -68,13 +94,13 @@ Ai đụng vào hệ thống này, và đụng để làm gì.
 
 Ba nhóm người, ba đường vào khác nhau: người chơi vào bằng [input](/systems/input/),
 designer vào bằng [bảng dữ liệu](/reference/data-tables/), developer vào bằng
-[DevTools](/guides/debugging/).
+[DevTools](/guides/debugging/). Ngoài ra `UStudentRushNakamaSubsystem` nói chuyện với
+dịch vụ Nakama để xác thực và lưu session.
 
 ## C2 · Container
 
-Cắt hệ thống thành các khối chạy độc lập. Khối đáng chú ý nhất là **Deterministic
-World Core** — nó không phải client, cũng không phải server, mà là *cùng một bản code
-chạy ở cả hai bên*.
+Năm khối theo trách nhiệm, không theo client/server — vì phần lớn code **chạy giống
+nhau ở cả hai bên**.
 
 <DiagramView
   client:only="react"
@@ -85,78 +111,99 @@ chạy ở cả hai bên*.
   nodeLinks={links}
 />
 
-Đó chính là lý do thứ đi qua dây mạng ngắn đến vậy: nếu hai máy dựng ra cùng một thế
-giới từ cùng một seed thì **không cần truyền thế giới**, chỉ cần truyền seed. Lý do đầy
-đủ nằm ở [ADR-0005](/decisions/0005-replicate-chunk-seed-thay-vi-o-luoi/).
+Khối đáng chú ý nhất là **Subsystem thế giới**. Nó không phải client, cũng không phải
+server, mà là cùng một bản code chạy hai nơi. Đó là lý do thứ đi qua dây mạng ngắn đến
+vậy: nếu hai máy dựng ra cùng một thế giới từ cùng một seed thì **không cần truyền thế
+giới**, chỉ cần truyền seed — [ADR-0005](/decisions/0005-replicate-chunk-seed-thay-vi-o-luoi/).
 
-Đọc tiếp: [Game Client](/systems/movement-net/) ·
-[Dedicated Server](/systems/match-flow/) ·
-[Bảng dữ liệu](/reference/data-tables/) ·
-[Save người chơi](/systems/save-data/)
+Đọc tiếp: [Luật trận đấu](/systems/match-flow/) · [Người chơi và input](/systems/input/) ·
+[Hiển thị](/systems/theme-decorator/) · [Dữ liệu người chơi](/systems/save-data/) ·
+[Bảng dữ liệu](/reference/data-tables/)
 
-## C3 · Lõi thế giới tất định
+## C3 · Subsystem thế giới
 
-Bên trong khối dùng chung. Mọi hệ thống ở đây đều đọc giờ qua **một cửa duy nhất** là
-`NetSubsystem::Now()`, và mọi phân xử sống chết đều đi qua **một hàm duy nhất** là
-`StudentRushResolveLanding()`.
+Bên trong khối dùng chung. Mọi hệ thống **có trục thời gian** đều đọc giờ qua một cửa
+duy nhất là `NetSubsystem::Now()`, và mọi phân xử sống chết đều đi qua một hàm duy nhất
+là `StudentRushResolveLanding()`.
 
 <DiagramView
   client:only="react"
   viewId="worldCore"
   project="current"
   base={base}
-  label="Sơ đồ C4 mức 3 — lõi thế giới tất định"
+  label="Sơ đồ C4 mức 3 — subsystem thế giới"
   nodeLinks={links}
 />
 
-Hai chữ "duy nhất" đó là hai trong năm [luật không được phá](/systems/architecture/).
-Phá luật một thì hai hệ thống bất đồng về "bây giờ là mấy giờ"; phá luật hai thì server
-và client có hai bộ luật va chạm khác nhau.
+Chú ý `GridSubsystem` đứng ngoài nhánh đồng hồ: nó sinh map từ `(seed, row)` nên không
+có gì để hỏi giờ. Nó lại **phụ thuộc** `BorderSubsystem` để biết cắt bỏ phần bản đồ nào
+phía sau.
+
+Hai chữ "duy nhất" ở trên là hai trong năm
+[luật không được phá](/systems/architecture/#luật-không-được-phá).
 
 Đọc tiếp: [NetSubsystem](/systems/network/) · [GridSubsystem](/systems/grid-map/) ·
 [ObstacleSubsystem](/systems/obstacle/) · [BorderSubsystem](/systems/border/) ·
-[DecoratorSubsystem](/systems/theme-decorator/)
+[DecoratorSubsystem](/systems/theme-decorator/) ·
+[DifficultySubsystem](/reference/settings/)
 
-## C3 · Client
+## C3 · Luật trận đấu
 
-Đường đi của một cú vuốt: hàng đợi đệm → ability → dự đoán → gửi lên server.
+Chỉ chạy trên server. Đây là tầng **gọi xuống** các subsystem thế giới.
 
 <DiagramView
   client:only="react"
-  viewId="clientRuntime"
+  viewId="matchAuthority"
   project="current"
   base={base}
-  label="Sơ đồ C4 mức 3 — runtime phía client"
+  label="Sơ đồ C4 mức 3 — luật trận đấu phía server"
   nodeLinks={links}
 />
 
-Client **dự đoán để hiển thị**, không phải để quyết định. Xem từng bước bằng số thật ở
+`GameModeGas` là bên điều phối: nó gọi `InitializeMap()`, `StartBorder()`, chọn theme và
+hỏi Ruler. Vì sao lại tin client chốt ô đáp trước khi server duyệt:
+[ADR-0002](/decisions/0002-client-chot-destseat/).
+
+Đọc tiếp: [Vòng đời trận đấu và Ruler](/systems/match-flow/)
+
+## C3 · Người chơi và input
+
+Đường đi của một cú vuốt: hàng đợi đệm → ability → dự đoán → phân xử.
+
+<DiagramView
+  client:only="react"
+  viewId="playerLoop"
+  project="current"
+  base={base}
+  label="Sơ đồ C4 mức 3 — người chơi và input"
+  nodeLinks={links}
+/>
+
+`GridMovementComponent` là một class mang **ba vai trò** tuỳ role mạng: Authority chốt,
+AutonomousProxy dự đoán rồi hoà giải, SimulatedProxy nội suy. Client dự đoán để hiển
+thị, không phải để quyết định. Xem từng bước bằng số thật ở
 [Theo dấu một nước đi](/guides/walkthrough-mot-nuoc-di/).
 
 Đọc tiếp: [InputBufferSubsystem](/systems/input/) ·
 [GridMovementComponent](/systems/movement-net/) ·
-[GridStreamComponent](/systems/grid-map/) · [HUD](/systems/match-flow/) ·
-[PlayerDataSubsystem](/systems/save-data/)
+[GridStreamComponent](/systems/grid-map/)
 
-## C3 · Server
+## C3 · Hiển thị
 
-Nơi duy nhất chốt sống chết, tính điểm và kết thúc trận.
+Tầng chỉ đọc. Không có mũi tên nào đi ngược từ đây vào gameplay — đó là điều đáng kiểm
+tra mỗi khi thêm visualizer mới.
 
 <DiagramView
   client:only="react"
-  viewId="serverRuntime"
+  viewId="presentationLayer"
   project="current"
   base={base}
-  label="Sơ đồ C4 mức 3 — runtime phía server"
+  label="Sơ đồ C4 mức 3 — tầng hiển thị"
   nodeLinks={links}
 />
 
-Server duyệt lại nước đi client gửi lên bằng **đúng hàm** client đã dùng để dự đoán.
-Vì sao lại tin client chốt ô đáp trước:
-[ADR-0002](/decisions/0002-client-chot-destseat/).
-
-Đọc tiếp: [GameModeGas và Ruler](/systems/match-flow/) ·
-[Tường biên](/systems/border/)
+Đọc tiếp: [Theme và Skin](/systems/theme-decorator/) ·
+[Obstacle](/systems/obstacle/) · [Tường biên](/systems/border/)
 
 ## Sửa mô hình này thế nào
 
@@ -167,5 +214,7 @@ Toàn bộ sơ đồ trên trang này đến từ một file duy nhất: `likec4
 3. Nếu thêm element cần bấm được: thêm ID đầy đủ của nó vào bảng `links` ở đầu trang.
 4. Chạy `npm run verify:root` và `npm run verify:subpath`.
 
-`throwIfInvalid` đang bật, nên tham chiếu sai tên hay cú pháp hỏng sẽ **làm gãy build**
-và in ra đúng dòng gây lỗi — chứ không render ra sơ đồ trắng.
+**Trước khi thêm một mũi tên, hãy tìm nó trong code.** Cách nhanh nhất là grep
+`GetSubsystem<UStudentRush` — phần lớn quan hệ giữa các subsystem lộ ra ngay ở đó.
+Một mũi tên vẽ theo trực giác mà không có trong source là cách chắc chắn nhất để biến
+tài liệu này thành thứ gây hiểu nhầm.

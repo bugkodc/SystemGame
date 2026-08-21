@@ -1,10 +1,13 @@
 // Mô hình C4 của StudentRush.
 //
-// Nguồn sự thật của sơ đồ này là docs/src/content/docs/systems/architecture.md.
-// Sửa kiến trúc trong code  =>  sửa file này trong cùng changelist.
+// MỌI quan hệ trong file này đã được đối chiếu với source: `GetSubsystem<>`,
+// delegate và lời gọi hàm trực tiếp trong Source/StudentRush/.
+// Mũi tên đọc là "gọi / phụ thuộc vào", không phải "gửi dữ liệu cho".
 //
 // Chỉ mô tả nhánh GAS đang chạy. Legacy/, V2/, NetSimple/, StepLock/, Config/
 // cố tình không có mặt ở đây: chúng không nằm trong luồng game hiện tại.
+//
+// Đổi kiến trúc  =>  sửa file này trong cùng changelist. Model sai thì gãy build.
 
 specification {
   element person {
@@ -56,6 +59,14 @@ model {
     description 'Sửa C++, dựng nội dung và soi hệ thống bằng DevTools trong editor.'
   }
 
+  nakama = system 'Nakama' {
+    technology 'Dịch vụ ngoài'
+    description 'Xác thực người chơi và lưu session. Chưa có trang tài liệu nào mô tả phần này.'
+    style {
+      color muted
+    }
+  }
+
   studentRush = system 'StudentRush' {
     description '
       Game nhảy lưới nhiều người chơi trên Unreal Engine 5.
@@ -65,58 +76,13 @@ model {
 
     // -------------------------------------------------------------- Level 2
 
-    client = container 'Game Client' {
-      technology 'Unreal Engine 5 · mobile'
-      description 'Nhận input, dự đoán nước đi ngay lập tức, dựng hình thế giới.'
-
-      inputBuffer = component 'InputBufferSubsystem' {
-        technology 'UStudentRushInputBufferSubsystem'
-        description 'Vuốt màn hình vào hàng đợi đệm, nhả ra đúng một nước đi mỗi lượt.'
-      }
-
-      playerController = component 'PlayerControllerGas' {
-        technology 'AStudentRushPlayerControllerGas'
-        description 'Enhanced Input, đăng ký vùng stream, đồng bộ đồng hồ với server.'
-      }
-
-      gridStream = component 'GridStreamComponent' {
-        technology 'UStudentRushGridStreamComponent'
-        description 'Nhận FStudentRushChunkSeedEntry[] — vài chục số nguyên cho cả bản đồ.'
-      }
-
-      abilities = component 'AbilitySystemComponent' {
-        technology 'GAS · GA_Move / GA_Dash / GA_Teleport'
-        description 'Mỗi kiểu nước đi là một Gameplay Ability riêng.'
-      }
-
-      movement = component 'GridMovementComponent' {
-        technology 'UStudentRushGridMovementComponent'
-        description 'Dự đoán nước đi, gửi FStudentRushNetState, hoà giải khi server trả lời khác.'
-      }
-
-      gridVisualizer = component 'GridVisualizer' {
-        technology 'AStudentRushGridVisualizer'
-        description 'Dựng mesh cho ô lưới từ TypeId canonical.'
-      }
-
-      hud = component 'HUD' {
-        technology 'AStudentRushHUD · Slate + ViewModel'
-        description 'Điểm, thứ hạng, phase trận đấu.'
-      }
-
-      playerData = component 'PlayerDataSubsystem' {
-        technology 'UStudentRushPlayerDataSubsystem'
-        description 'Cửa duy nhất để đọc/ghi dữ liệu người chơi. Đây là chỗ nối backend sau này.'
-      }
-    }
-
-    server = container 'Dedicated Server' {
-      technology 'Unreal Engine 5'
-      description 'Nguồn sự thật duy nhất cho sống/chết, điểm và vòng đời trận đấu.'
+    match = container 'Luật trận đấu' {
+      technology 'Chỉ chạy trên server'
+      description 'Bốn phase, chọn Ruler, duyệt lại nước đi, chốt điểm và thứ hạng.'
 
       gameMode = component 'GameModeGas' {
         technology 'AStudentRushGameModeGas'
-        description 'Bốn phase trận đấu, spawn Ruler, duyệt lại từng nước đi client gửi lên.'
+        description 'Điều phối toàn bộ vòng đời trận. Bên gọi các subsystem thế giới, không phải bên bị gọi.'
       }
 
       gameState = component 'GameStateGas' {
@@ -135,8 +101,8 @@ model {
       }
     }
 
-    world = container 'Deterministic World Core' {
-      technology 'C++ · cùng một bản code chạy trên cả client lẫn server'
+    world = container 'Subsystem thế giới' {
+      technology 'UWorldSubsystem · cùng một bản code chạy trên cả client lẫn server'
       description '
         Thế giới là hàm thuần của (seed, thời gian), không phải state cập nhật mỗi frame.
         Cùng seed thì mọi máy dựng ra cùng thế giới, và hỏi được cả ở thời điểm quá khứ.
@@ -144,12 +110,12 @@ model {
 
       net = component 'NetSubsystem' {
         technology 'UStudentRushNetSubsystem'
-        description 'Đồng hồ chuẩn. Mọi hệ thống đọc giờ qua Now() — không ai gọi GetServerWorldTimeSeconds() trực tiếp.'
+        description 'Đồng hồ chuẩn. Chỉ những hệ thống CÓ trục thời gian mới đọc Now() — GridSubsystem không nằm trong số đó.'
       }
 
       grid = component 'GridSubsystem' {
         technology 'UStudentRushGridSubsystem'
-        description 'Sinh bản đồ vô hạn từ chunk seed. Bắn OnRowsGenerated khi có hàng mới.'
+        description 'Sinh bản đồ vô hạn từ chunk seed. Hàm thuần của (seed, row): không tham số thời gian nên không cần đồng hồ.'
       }
 
       obstacle = component 'ObstacleSubsystem' {
@@ -158,18 +124,108 @@ model {
       }
 
       landing = component 'ResolveLanding' {
-        technology 'StudentRushResolveLanding()'
-        description 'Đúng một hàm phân xử sống/chết. Client gọi để dự đoán, server gọi để chốt.'
+        technology 'StudentRushResolveLanding() · StudentRushObstacleTypes.h'
+        description 'Đúng một hàm phân xử sống/chết. Chỉ hai chỗ gọi: GridMovementComponent và ObstacleSubsystem.'
       }
 
       wall = component 'BorderSubsystem' {
         technology 'UStudentRushBorderSubsystem'
-        description 'Tường biên bò từ sau lên, cắt bản đồ phía sau mà gần như không tốn băng thông.'
+        description 'Tường biên bò từ sau lên. Không biết GameMode tồn tại — Ruler mới là bên hỏi nó.'
+      }
+
+      difficulty = component 'DifficultySubsystem' {
+        technology 'UStudentRushDifficultySubsystem'
+        description 'Đường cong độ khó theo tiến độ. Obstacle và Border đều lấy tham số từ đây.'
       }
 
       decorator = component 'DecoratorSubsystem' {
-        technology 'Gameplay/Decorator'
+        technology 'UStudentRushDecoratorSubsystem'
         description 'Bảng TypeId canonical tách hình ảnh khỏi gameplay.'
+      }
+    }
+
+    pawn = container 'Người chơi và input' {
+      technology 'PlayerController · Pawn · GAS'
+      description 'Từ cú vuốt tới nước đi được dự đoán rồi gửi lên server duyệt.'
+
+      inputBuffer = component 'InputBufferSubsystem' {
+        technology 'UStudentRushInputBufferSubsystem'
+        description 'Hàng đợi đệm có hạn sử dụng. Bên đọc là PlayerController và GA_GridMove.'
+      }
+
+      playerController = component 'PlayerControllerGas' {
+        technology 'AStudentRushPlayerControllerGas'
+        description 'Enhanced Input, đăng ký vùng stream, đồng bộ đồng hồ với server.'
+      }
+
+      gridStream = component 'GridStreamComponent' {
+        technology 'UStudentRushGridStreamComponent'
+        description 'Nhận FStudentRushChunkSeedEntry[] — vài chục số nguyên cho cả bản đồ.'
+      }
+
+      character = component 'CharacterGas' {
+        technology 'ACharacterGas'
+        description 'Pawn người chơi. Giữ SkinId và hỏi Decorator để dựng ngoại hình.'
+      }
+
+      abilities = component 'GA_GridMove' {
+        technology 'UStudentRushGA_GridMove · GAS'
+        description 'Mỗi kiểu nước đi là một Gameplay Ability riêng.'
+      }
+
+      movement = component 'GridMovementComponent' {
+        technology 'UStudentRushGridMovementComponent'
+        description 'Ba vai trò trong một class: Authority chốt, AutonomousProxy dự đoán và hoà giải, SimulatedProxy nội suy.'
+      }
+    }
+
+    presentation = container 'Hiển thị' {
+      technology 'Actor visualizer · Slate'
+      description 'Chỉ đọc, không quyết định gì. Dựng hình từ trạng thái các subsystem thế giới.'
+
+      gridVisualizer = component 'GridVisualizer' {
+        technology 'AStudentRushGridVisualizer'
+        description 'Dựng mesh cho ô lưới từ TypeId canonical.'
+      }
+
+      obstacleVisualizer = component 'ObstacleVisualizer' {
+        technology 'AStudentRushObstacleVisualizer'
+        description 'Dựng xe và ván trôi từ lịch obstacle tại thời điểm hiện tại.'
+      }
+
+      borderVisualizer = component 'BorderVisualizer' {
+        technology 'AStudentRushBorderVisualizerBase'
+        description 'Dựng tường biên từ vị trí tính được.'
+      }
+
+      actorPool = component 'ActorPoolSubsystem' {
+        technology 'UStudentRushActorPoolSubsystem'
+        description 'Pool actor để không spawn/destroy liên tục trên mobile.'
+      }
+
+      hud = component 'HUD và ViewModel' {
+        technology 'AStudentRushHUD · UStudentRushMatchViewModel · Slate'
+        description 'Widget đọc dữ liệu qua ViewModel, không đọc thẳng GameState.'
+      }
+    }
+
+    dataLayer = container 'Dữ liệu người chơi' {
+      technology 'GameInstanceSubsystem'
+      description 'Kỷ lục, skin đang chọn, phiên đăng nhập.'
+
+      playerData = component 'PlayerDataSubsystem' {
+        technology 'UStudentRushPlayerDataSubsystem'
+        description 'Cửa duy nhất để đọc/ghi dữ liệu người chơi.'
+      }
+
+      saveSub = component 'SaveSubsystem' {
+        technology 'UStudentRushSaveSubsystem'
+        description 'Dual slot A/B chống mất điện, có version migration.'
+      }
+
+      nakamaClient = component 'NakamaSubsystem' {
+        technology 'UStudentRushNakamaSubsystem · NakamaServiceSubsystem'
+        description 'Client của dịch vụ Nakama. GameInstance đăng ký OnNakamaAuthSuccess/Failure lúc khởi động.'
       }
     }
 
@@ -182,9 +238,9 @@ model {
       }
     }
 
-    save = datastore 'Save người chơi' {
-      technology 'SaveGame · dual slot A/B · có version migration'
-      description 'Nằm trên máy người chơi. Hai slot luân phiên để mất điện giữa chừng không mất dữ liệu.'
+    save = datastore 'Save trên máy' {
+      technology 'SaveGame · dual slot A/B'
+      description 'Hai slot luân phiên để mất điện giữa chừng không mất dữ liệu.'
     }
 
     editor = container 'StudentRushEditor DevTools' {
@@ -201,91 +257,117 @@ model {
   player -> studentRush 'Vuốt để nhảy, xem mình sống hay chết'
   designer -> studentRush 'Chỉnh số gameplay qua DataTable và Settings'
   developer -> studentRush 'Sửa C++, dựng nội dung, soi bằng DevTools'
+  studentRush -> nakama 'Xác thực và lưu session'
 
   // ------------------------------------------------------- Quan hệ Level 2
 
   designer -> studentRush.content 'Sửa obstacle, theme, độ khó'
   developer -> studentRush.editor 'Mở panel DevTools'
+  player -> studentRush.pawn.inputBuffer 'Vuốt màn hình'
 
-  studentRush.server -> studentRush.client 'Chunk seed, phase trận, điểm — không bao giờ là nội dung ô lưới'
-  studentRush.client -> studentRush.server 'RPC nước đi + đồng bộ đồng hồ'
-  studentRush.client -> studentRush.save 'Ghi/đọc luân phiên hai slot'
-  studentRush.content -> studentRush.world 'Nạp lúc khởi động'
+  studentRush.world -> studentRush.content 'Đọc DataTable và DeveloperSettings lúc khởi động'
   studentRush.editor -> studentRush.world 'Đọc trạng thái để hiển thị'
 
-  // ------------------------------------------------------- Quan hệ Level 3
+  // ----------------------------------------- Luật trận đấu gọi xuống thế giới
 
-  player -> studentRush.client.inputBuffer 'Vuốt màn hình'
+  studentRush.match.gameMode -> studentRush.match.ruler 'Hỏi Ruler: có loại người này không?'
+  studentRush.match.gameMode -> studentRush.world.grid 'InitializeMap() lúc BeginPlay'
+  studentRush.match.gameMode -> studentRush.world.obstacle 'Khởi tạo lịch obstacle'
+  studentRush.match.gameMode -> studentRush.world.wall 'StartBorder() khi vào phase Playing'
+  studentRush.match.gameMode -> studentRush.world.decorator 'Chọn theme cho trận'
+  studentRush.match.gameMode -> studentRush.world.net 'Now()'
+  studentRush.match.gameMode -> studentRush.match.gameState 'Đổi phase trận đấu'
+  studentRush.match.ruler -> studentRush.world.wall 'StartBorder() theo luật Endless'
+  studentRush.match.ruler -> studentRush.world.obstacle 'Hỏi trạng thái để xét thua'
+  studentRush.match.ruler -> studentRush.match.playerState 'Cập nhật điểm, còn sống, thứ hạng'
+  studentRush.match.gameState -> studentRush.world.wall 'Đọc trạng thái border để replicate'
+  studentRush.match.gameState -> studentRush.world.decorator 'Đọc theme để replicate'
+  studentRush.match.gameState -> studentRush.world.net 'Now()'
 
-  studentRush.client.inputBuffer -> studentRush.client.playerController 'Nhả một nước đi mỗi lượt'
-  studentRush.client.playerController -> studentRush.client.abilities 'Kích hoạt GA_Move / GA_Dash / GA_Teleport'
-  studentRush.client.abilities -> studentRush.client.movement 'Yêu cầu di chuyển tới DestSeat'
-  studentRush.client.movement -> studentRush.world.landing 'Dự đoán: đáp xuống đây thì sống hay chết?'
-  studentRush.client.movement -> studentRush.server.gameMode 'FStudentRushNetState — một khối, khi có nước đi'
-  studentRush.client.playerController -> studentRush.client.gridStream 'Đăng ký vùng cần stream'
-  studentRush.client.gridStream -> studentRush.world.grid 'Sinh lại y hệt bản đồ từ seed'
-  studentRush.client.playerController -> studentRush.client.hud 'Tạo HUD khi vào trận'
-  studentRush.client.playerData -> studentRush.save 'Đọc/ghi có version migration'
-  studentRush.client.hud -> studentRush.client.playerData 'Đọc kỷ lục, skin đang chọn'
+  // ------------------------------------------------- Bên trong thế giới
 
-  studentRush.server.gameMode -> studentRush.world.landing 'Chốt lại bằng đúng hàm client đã gọi'
-  studentRush.server.gameMode -> studentRush.server.ruler 'Hỏi Ruler: có loại người này không?'
-  studentRush.server.gameMode -> studentRush.world.grid 'InitializeMap(seed) lúc BeginPlay'
-  studentRush.server.gameMode -> studentRush.world.wall 'StartBorder() khi vào phase Playing'
-  studentRush.server.ruler -> studentRush.server.playerState 'Cập nhật điểm, còn sống, thứ hạng'
-  studentRush.server.gameMode -> studentRush.server.gameState 'Đổi phase trận đấu'
-  studentRush.server.gameState -> studentRush.client.playerController 'Replicate phase, border, theme'
-  studentRush.server.playerState -> studentRush.client.hud 'Replicate điểm và thứ hạng'
-
-  studentRush.world.net -> studentRush.world.grid 'Now()'
-  studentRush.world.net -> studentRush.world.obstacle 'Now()'
-  studentRush.world.net -> studentRush.world.wall 'Now()'
+  studentRush.world.grid -> studentRush.world.wall 'GetTrimRow() để cắt bản đồ phía sau'
   studentRush.world.grid -> studentRush.world.obstacle 'OnRowsGenerated'
-  studentRush.world.grid -> studentRush.client.gridVisualizer 'Dựng hình ảnh ô'
-  studentRush.world.obstacle -> studentRush.world.landing 'Trả lịch obstacle tại mốc thời gian được hỏi'
-  studentRush.world.decorator -> studentRush.client.gridVisualizer 'TypeId → mesh và material'
-  studentRush.world.wall -> studentRush.server.gameMode 'Bắt kịp người chơi ⇒ loại'
+  studentRush.world.obstacle -> studentRush.world.grid 'Hỏi nội dung ô để đặt obstacle'
+  studentRush.world.obstacle -> studentRush.world.difficulty 'Mật độ theo tiến độ'
+  studentRush.world.obstacle -> studentRush.world.decorator 'TypeId canonical'
+  studentRush.world.obstacle -> studentRush.world.net 'Now()'
+  studentRush.world.obstacle -> studentRush.world.landing 'Phân xử ô đích'
+  studentRush.world.wall -> studentRush.world.difficulty 'Tốc độ bò theo tiến độ'
+  studentRush.world.wall -> studentRush.world.net 'Now()'
+  studentRush.world.decorator -> studentRush.dataLayer.playerData 'Đọc skin đang chọn'
 
-  studentRush.content -> studentRush.world.obstacle 'Bảng obstacle theo theme'
-  studentRush.content -> studentRush.world.decorator 'Bảng theme và skin'
-  studentRush.content -> studentRush.world.grid 'GridSettings — phải giống nhau ở mọi máy'
+  // ------------------------------------------------- Đường đi của một nước đi
+
+  studentRush.pawn.playerController -> studentRush.pawn.inputBuffer 'Đẩy cú vuốt vào hàng đợi'
+  studentRush.pawn.playerController -> studentRush.world.net 'Đồng bộ đồng hồ'
+  studentRush.pawn.playerController -> studentRush.world.grid 'Đăng ký vùng cần stream'
+  studentRush.pawn.playerController -> studentRush.pawn.gridStream 'Tạo component stream'
+  studentRush.pawn.gridStream -> studentRush.world.grid 'Sinh lại y hệt bản đồ từ chunk seed'
+  studentRush.pawn.abilities -> studentRush.pawn.inputBuffer 'Lấy nước đi đã qua hàng đợi'
+  studentRush.pawn.abilities -> studentRush.world.net 'Now()'
+  studentRush.pawn.abilities -> studentRush.pawn.movement 'Yêu cầu di chuyển tới DestSeat'
+  studentRush.pawn.character -> studentRush.world.decorator 'Dựng ngoại hình theo SkinId'
+  studentRush.pawn.movement -> studentRush.world.grid 'Hỏi nội dung ô'
+  studentRush.pawn.movement -> studentRush.world.obstacle 'Hỏi lịch obstacle tại mốc thời gian'
+  studentRush.pawn.movement -> studentRush.world.net 'Now()'
+  studentRush.pawn.movement -> studentRush.world.landing 'Client dự đoán, server chốt — cùng một hàm'
+
+  // ------------------------------------------------- Hiển thị (chỉ đọc)
+
+  studentRush.presentation.gridVisualizer -> studentRush.world.grid 'Nội dung ô'
+  studentRush.presentation.gridVisualizer -> studentRush.world.decorator 'TypeId → mesh và material'
+  studentRush.presentation.obstacleVisualizer -> studentRush.world.grid 'Vị trí hàng'
+  studentRush.presentation.obstacleVisualizer -> studentRush.world.obstacle 'Lịch obstacle'
+  studentRush.presentation.obstacleVisualizer -> studentRush.world.difficulty 'Tham số hiển thị'
+  studentRush.presentation.obstacleVisualizer -> studentRush.world.decorator 'TypeId → mesh'
+  studentRush.presentation.obstacleVisualizer -> studentRush.world.net 'Now()'
+  studentRush.presentation.obstacleVisualizer -> studentRush.presentation.actorPool 'Mượn và trả actor'
+  studentRush.presentation.borderVisualizer -> studentRush.world.wall 'Vị trí tường'
+  studentRush.presentation.borderVisualizer -> studentRush.world.grid 'Toạ độ hàng'
+  studentRush.presentation.hud -> studentRush.pawn.inputBuffer 'Hiện trạng thái hàng đợi'
+  studentRush.presentation.hud -> studentRush.dataLayer.playerData 'Kỷ lục, skin đang chọn'
+
+  // ------------------------------------------------- Dữ liệu người chơi
+
+  studentRush.dataLayer.playerData -> studentRush.dataLayer.saveSub 'Đọc/ghi có version migration'
+  studentRush.dataLayer.saveSub -> studentRush.save 'Luân phiên hai slot'
+  studentRush.dataLayer.nakamaClient -> nakama 'Đăng nhập, lưu session'
 }
 
 views {
 
   view landscape {
     title 'C1 · Bối cảnh: ai dùng StudentRush'
-    include
-      player,
-      designer,
-      developer,
-      studentRush
-
-    style * {
-      opacity 25%
-    }
-    style studentRush {
-      opacity 100%
-    }
+    include player
+    include designer
+    include developer
+    include studentRush
+    include nakama
   }
 
   view containers of studentRush {
-    title 'C2 · Container: client, server và lõi thế giới tất định'
+    title 'C2 · Container: luật trận, thế giới, người chơi, hiển thị, dữ liệu'
     include *
   }
 
   view worldCore of studentRush.world {
-    title 'C3 · Lõi thế giới tất định — cùng code chạy hai bên'
+    title 'C3 · Subsystem thế giới — cùng code chạy hai bên'
     include *
   }
 
-  view clientRuntime of studentRush.client {
-    title 'C3 · Client: từ ngón tay tới nước đi được dự đoán'
+  view matchAuthority of studentRush.match {
+    title 'C3 · Luật trận đấu — nơi duy nhất chốt sống chết'
     include *
   }
 
-  view serverRuntime of studentRush.server {
-    title 'C3 · Server: nơi duy nhất chốt sống chết'
+  view playerLoop of studentRush.pawn {
+    title 'C3 · Từ ngón tay tới nước đi được dự đoán'
+    include *
+  }
+
+  view presentationLayer of studentRush.presentation {
+    title 'C3 · Hiển thị — chỉ đọc, không quyết định'
     include *
   }
 }

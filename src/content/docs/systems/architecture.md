@@ -56,7 +56,14 @@ Source/StudentRush/
    Gameplay/Match/
    Gameplay/StudentRushGameModeGas.*
    Gameplay/StudentRushGameStateGas.*
+   BackendSubsystem/Online/   <-- dang chay, nhung CHUA co trang tai lieu
 ```
+
+> **Lỗ hổng đã biết**: `BackendSubsystem/Online/` chứa `UStudentRushNakamaSubsystem` và
+> `UNakamaServiceSubsystem`. `UStudentRushGameInstance` đăng ký `OnNakamaAuthSuccess` và
+> `OnNakamaAuthFailure` ngay lúc khởi động, nên đây là code đang chạy thật — nhưng
+> **không trang nào trong bộ tài liệu này mô tả nó**. Nó có mặt trong
+> [sơ đồ C4](/architecture/) để sơ đồ khớp với code; phần chữ thì vẫn còn thiếu.
 
 ### Code cũ (Legacy) — không sửa, không tham khảo, không copy pattern
 
@@ -153,62 +160,111 @@ Sơ đồ dưới đây là bản phẳng, đọc nhanh. Muốn xem cùng kiến
 C4 — bối cảnh, container, component — và bấm thẳng từ sơ đồ sang trang của từng hệ
 thống, vào [Kiến trúc C4](/architecture/).
 
+Mũi tên đọc là **"gọi / phụ thuộc vào"**, đúng theo `GetSubsystem<>` trong source.
+
 ```mermaid
 graph TD
-    Net["NetSubsystem (Đồng hồ chuẩn)"] --> Grid["GridSubsystem (Sinh map)"]
-    Net --> Obs["ObstacleSubsystem (Lập lịch & Va chạm)"]
-    Net --> Border["BorderSubsystem (Tường biên)"]
-    
+    Net["NetSubsystem<br/>(đồng hồ chuẩn)"]
+    Grid["GridSubsystem<br/>(sinh map từ seed)"]
+    Obs["ObstacleSubsystem<br/>(lập lịch + phân xử)"]
+    Border["BorderSubsystem<br/>(tường biên)"]
+    Diff["DifficultySubsystem<br/>(độ khó theo tiến độ)"]
+
+    GameMode["GameModeGas<br/>(4 phase)"]
+    Ruler["RulerSubsystemGas<br/>(luật chế độ chơi)"]
+
+    Input["InputBufferSubsystem"]
+    PC["PlayerControllerGas"]
+    Move["GridMovementComponent<br/>(dự đoán / hoà giải)"]
+    Landing["StudentRushResolveLanding()<br/>hàm phân xử sống chết"]
+
+    GameMode --> Grid
+    GameMode --> Obs
+    GameMode --> Border
+    GameMode --> Ruler
+    GameMode --> Net
+    Ruler --> Border
+    Ruler --> Obs
+
     Grid -->|OnRowsGenerated| Obs
-    Obs -->|Va chạm| GameMode["GameModeGas + Ruler (Luật trận)"]
-    Border -->|Bắt kịp| GameMode
-    GameMode --> PlayerState["PlayerStateGas (Điểm & Thứ hạng)"]
-    
-    Input["InputBufferSubsystem"] --> PC["PlayerControllerGas"]
-    PC --> Pawn["Pawn (ACharacterGas)"]
-    Pawn --> MoveComp["GridMovementComponent (Dự đoán / Hoà giải)"]
+    Grid -->|GetTrimRow| Border
+    Obs --> Grid
+    Obs --> Diff
+    Obs --> Net
+    Border --> Diff
+    Border --> Net
+
+    Input --> PC
+    PC --> Net
+    PC --> Grid
+    Move --> Grid
+    Move --> Obs
+    Move --> Net
+
+    Move --> Landing
+    Obs --> Landing
 ```
 
+Ba điều dễ hiểu nhầm, đều đã đối chiếu với code:
+
+- **`NetSubsystem` không nối tới `GridSubsystem`.** Việc sinh bản đồ là hàm thuần của
+  `(seed, row)` — không có tham số thời gian, nên nó không cần đồng hồ. Chỉ những hệ
+  thống *có* trục thời gian mới đọc `Now()`: Obstacle, Border, GridMovementComponent,
+  GA_GridMove, GameMode, GameState và các visualizer.
+- **Mũi tên đi từ `GameMode` xuống**, không phải từ Obstacle/Border ngược lên. Obstacle
+  và Border không biết GameMode tồn tại; GameMode mới là bên gọi chúng.
+- **`GridSubsystem` phụ thuộc `BorderSubsystem`**, không phải ngược lại — nó hỏi
+  `GetTrimRow()` để biết cắt bỏ phần bản đồ nào phía sau.
+
+Cùng thông tin đó, xếp theo tầng. Mui ten van doc la "goi / phu thuoc vao".
+
 ```
-                        +---------------------------+
-                        |  UStudentRushNetSubsystem |
-                        |  "may gio roi?"           |   <-- MOI he thong doc gio o day
-                        +-------------+-------------+
-                                      |
-        +-----------------------------+-----------------------------+
-        |                             |                             |
-+-------v---------+       +-----------v-----------+     +-----------v----------+
-| GridSubsystem   |       | ObstacleSubsystem     |     | BorderSubsystem      |
-| sinh ban do     |------>| lap lich obstacle     |     | tuong bien           |
-| tu chunk seed   | rows   | phan xu song/chet     |     | cat ban do phia sau  |
-+-------+---------+ event +-----------+-----------+     +-----------+----------+
-        |                             |                             |
-        |                             | va cham                     | bat kip
-        |                             v                             v
-        |                   +---------+-----------------------------+------+
-        |                   |      AStudentRushGameModeGas                 |
-        |                   |      hoi Ruler: co loai nguoi nay khong?     |
-        |                   +---------------------+------------------------+
-        |                                         |
-        |                                         v
-        |                              AStudentRushPlayerStateGas
-        |                              (diem, con song, hang)
-        v
-+-------+-----------------------------+
+TANG LUAT TRAN (chi server)
++-----------------------------------------------------------------+
+| AStudentRushGameModeGas   4 phase, spawn Ruler, duyet nuoc di    |
+| UStudentRushRulerSubsystemGas + AStudentRushRulerGas_Endless     |
++--+-----------+-----------+-----------+--------------------+------+
+   |           |           |           |                    |
+   v           v           v           v                    v
+ Grid        Obstacle    Border      Decorator            Net
+
+TANG THE GIOI (chay giong nhau tren client va server)
++------------------+     OnRowsGenerated     +---------------------+
+| GridSubsystem    |------------------------>| ObstacleSubsystem   |
+| sinh map tu seed |<------------------------| lap lich xe/van troi|
++---------+--------+      hoi noi dung o     +--+-------+----------+
+          |                                     |       |
+          | GetTrimRow                          |       | Now()
+          v                                     v       v
++---------+--------+                      +-----+---+ +-+--------------+
+| BorderSubsystem  |--------------------->| Difficulty| | NetSubsystem |
+| tuong bien       |        Now()         +---------+ | "may gio roi?" |
++------------------+---------------------------------->+--------------+
+
+  Luu y: GridSubsystem KHONG doc Net. Sinh map la ham thuan cua
+  (seed, row) - khong co truc thoi gian nen khong can dong ho.
+
+TANG NGUOI CHOI
++-------------------------------------+
+| UStudentRushInputBufferSubsystem    |   hang doi vuot, co han su dung
++------------------+------------------+
+                   |
+                   v
++------------------+------------------+
+| AStudentRushPlayerControllerGas     |-----> Net (dong bo dong ho)
+|   +-- GridStreamComponent           |-----> Grid (chunk seed)
++------------------+------------------+
+                   |
+                   v
++------------------+------------------+
 | ACharacterGas                       |
-|   +-- GridMovementComponent         |  <-- du doan / hoa giai / noi suy
-|   +-- AbilitySystemComponent        |  <-- GA_Move / GA_Dash / GA_Teleport
-+-------------------------------------+
-        ^
-        | input da qua hang doi
-+-------+-----------------------------+
-| AStudentRushPlayerControllerGas     |
-|   +-- GridStreamComponent           |  <-- nhan chunk seed tu server
-+-------------------------------------+
-        ^
-+-------+-----------------------------+
-| UStudentRushInputBufferSubsystem    |
-+-------------------------------------+
+|   +-- AbilitySystemComponent        |  GA_GridMove -> InputBuffer, Net
+|   +-- GridMovementComponent         |-----> Grid, Obstacle, Net
++------------------+------------------+
+                   |
+                   v
+        StudentRushResolveLanding()      <-- ObstacleSubsystem cung goi
+        dung MOT ham phan xu song/chet       dung ham nay
 ```
 
 ### Server làm gì, client làm gì
