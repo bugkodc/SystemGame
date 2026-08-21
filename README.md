@@ -94,8 +94,12 @@ tới element không tồn tại thì **build gãy**, không render ra sơ đồ
 
 ## Deploy
 
-Push lên `main` là đủ. Workflow `pages.yml` tự bật GitHub Pages (`enablement: true`)
-và deploy tới `https://bugkodc.github.io/SystemGame/`.
+Lần đầu, bật Pages bằng tay: **Settings → Pages → Source** chọn **GitHub Actions**.
+Bước này không tự động hoá được — tạo Pages site qua API cần quyền admin mà
+`GITHUB_TOKEN` của workflow không có.
+
+Sau đó push lên `main` là đủ; `pages.yml` deploy tới
+`https://bugkodc.github.io/SystemGame/`.
 
 Hai giá trị `SITE_URL` và `BASE_PATH` đã có sẵn mặc định đúng cho repo này. Chỉ khi
 đổi chỗ host — đổi tên repo, dùng custom domain — mới cần đè bằng **repository
@@ -111,6 +115,5 @@ gh variable set BASE_PATH --body "/"
 
 Biến thứ ba, `SOURCE_BASE_URL`, để trống khi source Unreal chưa được publish.
 
-Nếu `configure-pages` vẫn báo `Get Pages site failed` thì tổ chức đang chặn việc bật
-Pages qua API — lúc đó vào **Settings → Pages → Source** chọn **GitHub Actions** một
-lần bằng tay.
+`configure-pages` báo `Get Pages site failed` nghĩa là bước bật Pages ở trên chưa
+làm, hoặc Source đang để **Deploy from a branch** thay vì **GitHub Actions**.
