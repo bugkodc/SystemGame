@@ -92,10 +92,10 @@ graph TD
 ```
 
 ```
-Tang 2   UStudentRushPlayerDataSubsystem  API cho gameplay va UI (highscore, equipped skin)
+Tầng 2   UStudentRushPlayerDataSubsystem  API cho gameplay và UI (highscore, equipped skin)
              |
              v
-Tang 1   UStudentRushSaveSubsystem        NOI DUY NHAT duoc cham vao disk (A/B, migration)
+Tầng 1   UStudentRushSaveSubsystem        NƠI DUY NHẤT được chạm vào disk (A/B, migration)
 ```
 
 **Vì sao tách hai tầng?**
@@ -132,10 +132,10 @@ Version khai báo tập trung ở
 ### Đọc và ghi
 
 ```cpp
-// Doc: cache RAM -> disk -> tao moi. Khong bao gio tra nullptr.
+// Đọc: cache RAM -> disk -> tạo mới. Không bao giờ trả nullptr.
 UStudentRushPlayerSaveGame* Save = SaveSub->LoadOrCreate<UStudentRushPlayerSaveGame>();
 
-// Ghi: xuong dia NGAY LAP TUC
+// Ghi: xuống đĩa NGAY LẬP TỨC
 SaveSub->MarkDirty(Save);
 ```
 
@@ -153,7 +153,7 @@ Làm đủ **năm bước**. Bỏ bước nào cũng dẫn tới mất dữ li�
 
 ```cpp
 // StudentRushSaveGameVersions.h
-static constexpr int32 Player = 2;   // truoc do la 1
+static constexpr int32 Player = 2;   // trước đó là 1
 ```
 
 **Bước 2 — Khai báo trường mới**
@@ -185,7 +185,7 @@ void UStudentRushPlayerSaveGame::UpgradeSaveData()
     {
     case 1:
         TotalGamesPlayed = 0;
-        SetSaveVersion(2);       // <- BAT BUOC, truoc break
+        SetSaveVersion(2);       // <- BẮT BUỘC, trước break
         break;
     }
 }
@@ -203,7 +203,7 @@ virtual void ResetToDefaults() override
 {
     BestRow = 0;
     EquippedSkinId = NAME_None;
-    TotalGamesPlayed = 0;        // <- them
+    TotalGamesPlayed = 0;        // <- thêm
 }
 ```
 

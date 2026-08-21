@@ -174,7 +174,6 @@ Trận đấu đi qua bốn giai đoạn, gọi là **phase**:
 
 ```mermaid
 stateDiagram-v2
-    direction LR
     [*] --> WaitingToStart
     WaitingToStart --> Countdown : tất cả người chơi bấm Start
     Countdown --> Playing : hết 3 giây đếm ngược

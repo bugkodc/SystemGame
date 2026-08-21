@@ -35,8 +35,8 @@ Bạn vừa vào trận. Server làm những việc sau:
 ### Bước 1 — chọn hạt giống cho cả bản đồ
 
 ```
-MapSeed trong cau hinh = -1  (nho hon 0)
-   -> ActiveMapSeed = so ngau nhien, vi du 47_281_903
+MapSeed trong cấu hình = -1  (nhỏ hơn 0)
+   -> ActiveMapSeed = số ngẫu nhiên, ví dụ 47_281_903
 ```
 
 > Nếu `MapSeed` là số **dương**, nó được dùng thẳng ⇒ **mọi trận đều ra cùng một bản đồ**. Đây là
@@ -115,9 +115,9 @@ Chi tiết: [ADR-0005](/decisions/0005-replicate-chunk-seed-thay-vi-o-luoi/).
 ### Toạ độ
 
 ```
-Row  ->  truc X cua Unreal:  X = Row * TileSize
-Lane ->  truc Y cua Unreal:  Y = (Lane - (LaneCount-1)/2) * TileSize
-Z    ->  luon 0 o tang logic
+Row  ->  trục X của Unreal:  X = Row * TileSize
+Lane ->  trục Y của Unreal:  Y = (Lane - (LaneCount-1)/2) * TileSize
+Z    ->  luôn 0 ở tầng logic
 ```
 
 Với `TileSize = 100`, `LaneCount = 10`: ô `(47, 5)` nằm ở world `(4700, 50, 0)`.
@@ -132,13 +132,13 @@ Pattern phẳng nghĩa là: đi tới từ Lane 5 thì vẫn ra Lane 5.
 `AuthoritativeRows` **không** được đánh chỉ số bằng Row. Nó là một mảng trượt:
 
 ```
-StartRowOffset = 30      <- da cat bo Row 0..29 vi tuong bien di qua roi
+StartRowOffset = 30      <- đã cắt bỏ Row 0..29 vì tường biên đi qua rồi
 
-AuthoritativeRows[0]  la Row 30
-AuthoritativeRows[1]  la Row 31
-AuthoritativeRows[17] la Row 47
+AuthoritativeRows[0]  là Row 30
+AuthoritativeRows[1]  là Row 31
+AuthoritativeRows[17] là Row 47
 
-=> chi so cuc bo = Row - StartRowOffset
+=> chỉ số cục bộ = Row - StartRowOffset
 ```
 
 Viết `AuthoritativeRows[47]` là sai. Phải là `AuthoritativeRows[47 - StartRowOffset]`.

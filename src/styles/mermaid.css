@@ -1,0 +1,122 @@
+/*
+ * astro-mermaid renders each diagram into the original `<pre class="mermaid">`.
+ * That element keeps Starlight's code-block styling, so two things go wrong:
+ * the SVG's own `<style>` element gets painted as preformatted text, and the
+ * diagram sits inside a monospace code frame it was never meant for.
+ */
+
+pre.mermaid {
+  /* Stop being a code block. */
+  white-space: normal;
+  font-family: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 1.5rem 0;
+  overflow: visible;
+}
+
+/* The single most important rule here: never paint a stylesheet. */
+pre.mermaid style,
+.mermaid style,
+.mmd-stage style {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- pan/zoom */
+
+.mmd-figure {
+  position: relative;
+  margin: 1.5rem 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  background: var(--sl-color-bg-nav);
+  overflow: hidden;
+}
+
+.mmd-viewport {
+  overflow: hidden;
+  height: min(70vh, 520px);
+  cursor: grab;
+  touch-action: none;
+}
+
+.mmd-viewport.is-panning {
+  cursor: grabbing;
+}
+
+.mmd-stage {
+  transform-origin: 0 0;
+  will-change: transform;
+  display: inline-block;
+}
+
+.mmd-stage svg {
+  display: block;
+  max-width: none !important;
+  height: auto;
+}
+
+.mmd-controls {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  gap: 0.25rem;
+  opacity: 0.65;
+  transition: opacity 0.15s;
+}
+
+.mmd-figure:hover .mmd-controls,
+.mmd-controls:focus-within {
+  opacity: 1;
+}
+
+.mmd-controls button {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.45rem;
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  color: var(--sl-color-white);
+  background: var(--sl-color-gray-6);
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+
+.mmd-controls button:hover {
+  background: var(--sl-color-gray-5);
+}
+
+.mmd-controls button:focus-visible {
+  outline: 2px solid var(--sl-color-accent-high);
+  outline-offset: 1px;
+}
+
+.mmd-hint {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.5rem;
+  font-size: 0.72rem;
+  color: var(--sl-color-gray-3);
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.mmd-figure:fullscreen {
+  background: var(--sl-color-bg);
+  border-radius: 0;
+}
+
+.mmd-figure:fullscreen .mmd-viewport {
+  height: 100vh;
+}
+
+/* Keyboard and reduced-motion users still get a plain scrollable diagram. */
+@media (prefers-reduced-motion: reduce) {
+  .mmd-stage {
+    transition: none !important;
+  }
+}

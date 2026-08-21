@@ -78,7 +78,7 @@ một trạng thái nửa vời:
 Ngoài ra có một cvar **riêng biệt** cho việc quan sát, không phải cho việc bật/tắt cơ chế:
 
 ```
-studentrush.NetLog 1      // ghi tung nuoc di o ca hai phia
+studentrush.NetLog 1      // ghi từng nước đi ở cả hai phía
 ```
 
 ## Consequences

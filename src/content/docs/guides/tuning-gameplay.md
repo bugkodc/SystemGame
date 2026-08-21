@@ -75,14 +75,14 @@ nó rồi phải đi kiểm lại toàn bộ.
 **Đọc hình dung:**
 
 ```
-Cau hinh hien tai (Road: 20/3, River: 30/3):
+Cấu hình hiện tại (Road: 20/3, River: 30/3):
 
-Row  0..19   co
-Row 20..22   DUONG   <- 3 hang lien nhau
-Row 23..29   co
-Row 30..32   SONG    <- 3 hang lien nhau
-Row 33..39   co
-Row 40..42   DUONG
+Row  0..19   cỏ
+Row 20..22   ĐƯỜNG   <- 3 hàng liền nhau
+Row 23..29   cỏ
+Row 30..32   SÔNG    <- 3 hàng liền nhau
+Row 33..39   cỏ
+Row 40..42   ĐƯỜNG
 ...
 ```
 
@@ -108,7 +108,7 @@ Mỗi dải obstacle bốc **ngẫu nhiên** một giá trị trong khoảng `[M
 cho **hệ số độ khó**:
 
 ```
-ThoiGianMotO = giaTriBocDuoc / heSoDoKho
+thờiGianMộtÔ = giáTrịBốcĐược / hệSốĐộKhó
 ```
 
 ⇒ Càng đi xa, obstacle càng nhanh. **Không cần cấu hình riêng cho từng đoạn.**
@@ -170,7 +170,7 @@ Project Settings ▸ **DifficultySystem**
 Công thức:
 
 ```
-HeSo(Row) = ScaleAtStart + (ScaleAtCap - ScaleAtStart) * Row / RowAtCap
+hệSố(Row) = ScaleAtStart + (ScaleAtCap - ScaleAtStart) * Row / RowAtCap
 ```
 
 Với cấu hình đang chạy:
@@ -294,7 +294,7 @@ Thêm theme mới: [add-new-content.md](/guides/add-new-content/).
 ### 1. Cố định bản đồ trước
 
 ```
-GridSystem ▸ MapSeed = 12345    (bat ky so duong nao)
+GridSystem ▸ MapSeed = 12345    (bất kỳ số dương nào)
 ```
 
 Với `MapSeed = -1`, mỗi lần chơi là một bản đồ khác — bạn không so sánh được gì cả. Đây là bước bị

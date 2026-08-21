@@ -40,7 +40,7 @@ chúng nhìn hợp lý, nhưng **không còn được gọi hay sử dụng tron
 
 ```
 Source/StudentRush/
-   Core/                    (tru StudentRushCharacterV2, StudentRushPlayerController)
+   Core/                    (trừ StudentRushCharacterV2, StudentRushPlayerController)
    CharacterGas/
    StudentRushAbilitySystem/
    Input/
@@ -56,7 +56,7 @@ Source/StudentRush/
    Gameplay/Match/
    Gameplay/StudentRushGameModeGas.*
    Gameplay/StudentRushGameStateGas.*
-   BackendSubsystem/Online/   <-- dang chay, nhung CHUA co trang tai lieu
+   BackendSubsystem/Online/   <-- đang chạy, nhưng CHƯA có trang tài liệu
 ```
 
 > **Lỗ hổng đã biết**: `BackendSubsystem/Online/` chứa `UStudentRushNakamaSubsystem` và

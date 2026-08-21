@@ -31,7 +31,7 @@ Code: [Gameplay/Border/](../../Source/StudentRush/Public/Gameplay/Border/)
 Trận vừa vào phase `Playing`. Đồng hồ server: giây 40.0.
 
 ```
-Cau hinh dang chay:
+Cấu hình đang chạy:
    StartRow            = 0
    StartDelaySeconds   = 0.0
    BaseSpeedRowsPerSec = 1.0
@@ -56,7 +56,7 @@ Rồi gửi `FStudentRushBorderState { bActive, StartServerTime, StartRow }` cho
 
 ```
 DifficultyScale(Row 0) = 0.5 + (1.0-0.5) * 0/150 = 0.5
-Speed = clamp(1.0 * 0.5, 0.01, 2.5) = 0.5 hang/giay
+Speed = clamp(1.0 * 0.5, 0.01, 2.5) = 0.5 hàng mỗi giây
 
 Row(45.0) = AnchorRow + Speed * (45.0 - 40.0)
           = 0 + 0.5 * 5
@@ -72,7 +72,7 @@ Giả sử người chơi chậm nhất đang ở Row 20:
 ```
 ClampRow = TrailingRow - MaxLagRows = 20 - 10 = 10
 
-Row(45.0) = max(2.5, 10) = 10       <- san kep thang!
+Row(45.0) = max(2.5, 10) = 10       <- sàn kẹp thắng!
 ```
 
 Tường bị **kéo lên** hàng 10, dù theo tốc độ nó mới bò tới hàng 2.5.
@@ -157,7 +157,7 @@ flowchart TD
 ```
 GameState::OnRep_BorderState
    -> BorderSubsystem::HandleBorderStateReplicated(NewState)
-   -> tu do client tinh lai vi tri bang cung cong thuc
+   -> từ đó client tính lại vị trí bằng cùng công thức
 ```
 
 ### Cắt bản đồ

@@ -39,21 +39,21 @@ Row 20, 21, 22 đều là `Road`. Ba hàng này gộp lại thành **một Band*
 **Bước 1 — Band lấy hạt giống riêng của nó**
 
 ```
-ChunkSeed cua chunk chua Row 20   = 2_449_517
+ChunkSeed của chunk chứa Row 20     = 2_449_517
 BandSeed = HashCombine(2449517, 20) = 7_731_882
 ```
 
 **Bước 2 — Từ `BandSeed` suy ra tính chất của cả Band**
 
 ```
-Direction     = +1        (chay sang phai)
-StepDuration  = 0.42 giay/o
+Direction     = +1        (chạy sang phải)
+StepDuration  = 0.42 giây mỗi ô
 ```
 
 Con số `0.42` không phải ngẫu nhiên thuần tuý — nó bị chia cho **độ khó**:
 
 ```
-BaseSecondsPerCell = FRandRange(0.30, 0.60)  -> 0.21   (tu BandSeed)
+BaseSecondsPerCell = FRandRange(0.30, 0.60)  -> 0.21   (từ BandSeed)
 DifficultyScale(Row 20) = 0.5 + (1.0-0.5)*20/150 = 0.567
 StepDuration = max(0.21 / 0.567, MinStepDurationSeconds=0.12) = 0.37
 ```
@@ -63,12 +63,12 @@ StepDuration = max(0.21 / 0.567, MinStepDurationSeconds=0.12) = 0.37
 **Bước 3 — Chia thời gian thành các khe (Slot)**
 
 ```
-SlotSeconds = 4.0 giay  (tu MinSpawnIntervalSeconds)
+SlotSeconds = 4.0 giây  (từ MinSpawnIntervalSeconds)
 
-khe 0 -> giay  0.0
-khe 1 -> giay  4.0
-khe 2 -> giay  8.0
-khe 3 -> giay 12.0
+khe 0 -> giây  0.0
+khe 1 -> giây  4.0
+khe 2 -> giây  8.0
+khe 3 -> giây 12.0
 ...
 ```
 
@@ -104,12 +104,12 @@ Xong. **Đó là toàn bộ "chiếc xe"** — một mẩu dữ liệu. Không A
 ### Chiếc xe đó ở đâu lúc giây 15.0?
 
 ```
-Elapsed        = 15.0 - 12.4 = 2.6 giay
-CompletedSteps = floor(2.6 / 0.37) = 7 buoc
+Elapsed        = 15.0 - 12.4 = 2.6 giây
+CompletedSteps = floor(2.6 / 0.37) = 7 bước
 Lane           = -2 + (+1)*7 = 5
-RawAlpha       = phan du = (2.6 - 7*0.37) / 0.37 = 0.027
+RawAlpha       = phần dư = (2.6 - 7*0.37) / 0.37 = 0.027
 
-=> Xe dang o Lane 5, vua bat dau di sang Lane 6 (2.7%)
+=> Xe đang ở Lane 5, vừa bắt đầu đi sang Lane 6 (2.7%)
 ```
 
 ### Và lúc giây 13.0 — tức là 2 giây trong quá khứ?
@@ -130,9 +130,9 @@ lưu — chỉ có phép tính. Đó là thứ cho phép server tua ngược th�
 ### Nếu làm theo cách thông thường (Actor)
 
 ```
-moi chiec xe = 1 Actor
-   -> tick moi frame, cap nhat vi tri
-   -> replicate transform cho client
+mỗi chiếc xe = 1 Actor
+   -> tick mỗi frame, cập nhật vị trí
+   -> replicate transform cho client (tốn băng thông)
 ```
 
 Ba vấn đề, cùng lúc:
@@ -184,11 +184,11 @@ song song để lệch nhau.
 Lịch không được tính sẵn cho toàn bộ thời gian. Nó được tính **khi có ai hỏi**:
 
 ```
-query tai thoi diem t
+query tại thời điểm t
    -> EnsureEvaluated(t)
         SlotIndex  = floor(t / SlotSeconds)
-        GroupIndex = SlotIndex / 16              <- gom 16 khe thanh 1 nhom
-        neu nhom nay chua tinh -> EvaluateGroup(GroupIndex)
+        GroupIndex = SlotIndex / 16              <- gộp 16 khe thành 1 nhóm
+        nếu nhóm này chưa tính -> EvaluateGroup(GroupIndex)
 ```
 
 `EvaluateGroup(G)` sinh sẵn các khe từ `(G-1)*16` đến `(G+1)*16 - 1` — tức **rộng hơn** nhóm G một
@@ -246,12 +246,12 @@ flowchart TD
 ([StudentRushObstacleSubsystem.cpp:273](../../Source/StudentRush/Private/Gameplay/Obstacle/StudentRushObstacleSubsystem.cpp:273))
 
 ```
-Buoc 1: Neu nguoi choi co Seat -> O LUOI LA GIA TRI SUY RA
+Bước 1: Nếu người chơi có Seat -> Ô LƯỚI LÀ GIÁ TRỊ SUY RA
            Cell = viTriDauVan(t) + Offset
            Ván troi den dau, nguoi choi theo den do.
-           Khong ai phai day tung buoc.
+           Không ai phải đẩy từng bước.
 
-           Neu Cell ra ngoai ria luoi -> CHET DUOI
+           Nếu Cell ra ngoài rìa lưới -> CHẾT ĐUỐI
 
 Buoc 2: Phan xu o hien tai
            Landing = StudentRushResolveLanding(obstacle o day, occupancy o day)
@@ -259,7 +259,7 @@ Buoc 2: Phan xu o hien tai
            !Carried-> xoa Seat (dung tren dat lien)
            Carried -> giu Seat
 
-Buoc 3: Dang tren van ma chua co Seat (spawn thang len van)
+Bước 3: Đang trên ván mà chưa có Seat (spawn thẳng lên ván)
            -> chot Seat lai
 ```
 

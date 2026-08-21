@@ -116,10 +116,10 @@ hệ thống: [obstacle.md](/systems/obstacle/)
 | `MinStepDurationSeconds` | 0.12 | | **Sàn an toàn** — obstacle không bao giờ nhanh hơn mức này |
 
 ```
-LinearUnclamped:  HeSo(Row) = ScaleAtStart + (ScaleAtCap - ScaleAtStart) * Row / RowAtCap
-LinearClamped:    HeSo(Row) = Lerp(ScaleAtStart, ScaleAtCap, clamp(Row/RowAtCap, 0, 1))
+LinearUnclamped:  hệSố(Row) = ScaleAtStart + (ScaleAtCap - ScaleAtStart) * Row / RowAtCap
+LinearClamped:    hệSố(Row) = Lerp(ScaleAtStart, ScaleAtCap, clamp(Row/RowAtCap, 0, 1))
 
-ThoiGianMotO = max(SecondsPerCell / HeSo, MinStepDurationSeconds)
+thờiGianMộtÔ = max(SecondsPerCell / hệSố, MinStepDurationSeconds)
 ```
 
 Hệ số này dùng cho **cả** tốc độ obstacle **và** tốc độ tường biên.

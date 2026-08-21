@@ -23,10 +23,10 @@ class AVehicle : public AActor
 **Cách của dự án:**
 
 ```
-mot chiec xe = mot mau du lieu:
-   { xuat phat o Lane -2, luc 12.4s, huong +1, moi o mat 0.37s }
+một chiếc xe = một mẩu dữ liệu:
+   { xuất phát ở Lane -2, lúc 12.4s, hướng +1, mỗi ô mất 0.37s }
 
-muon biet no o dau luc t?
+muốn biết nó ở đâu lúc t?
    Lane = -2 + floor((t - 12.4) / 0.37)
 ```
 

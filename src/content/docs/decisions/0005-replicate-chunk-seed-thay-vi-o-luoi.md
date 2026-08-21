@@ -61,7 +61,7 @@ Replicate mảng đó là tốn băng thông vô ích **nếu** client có thể
 Chỉ replicate **danh sách chunk seed** trong cửa sổ của người chơi:
 
 ```cpp
-// UStudentRushGridStreamComponent (tren moi PlayerControllerGas)
+// UStudentRushGridStreamComponent (trên mỗi PlayerControllerGas)
 UPROPERTY(ReplicatedUsing = OnRep_ActiveChunkSeeds)
 TArray<FStudentRushChunkSeedEntry> ActiveChunkSeeds;   // { ChunkIndex, Seed }
 ```
@@ -76,7 +76,7 @@ Seed sinh ra tất định:
 
 ```
 MapSeed > 0  ->  ChunkSeed = HashCombineFast(ActiveMapSeed, ChunkIndex)
-MapSeed <= 0 ->  ChunkSeed = random moi chunk (van replicate, van dong bo)
+MapSeed <= 0 ->  ChunkSeed = random mỗi chunk (vẫn replicate, vẫn đồng bộ)
 ```
 
 ## Consequences

@@ -179,15 +179,15 @@ sequenceDiagram
 ### Hai cải tiến kỹ thuật quan trọng
 
 1. **Mốc thời gian dưới frame (`PreciseWorldTime`)**:
-   `GetTimeSeconds()` của Unreal là mốc đầu frame. Hệ thống cộng thêm phần đã trôi trong frame: `(FPlatformTime::Seconds() - FApp::GetCurrentTime())` để đạt độ chính xác micro-giây. Không có bước này, mỗi mốc thời gian sẽ dính $\pm 16\text{ms}$ nhiễu lượng tử frame — lớn hơn cả độ trễ mạng LAN!
+   `GetTimeSeconds()` của Unreal là mốc đầu frame. Hệ thống cộng thêm phần đã trôi trong frame: `(FPlatformTime::Seconds() - FApp::GetCurrentTime())` để đạt độ chính xác micro-giây. Không có bước này, mỗi mốc thời gian sẽ dính **±16ms** nhiễu lượng tử frame — lớn hơn cả độ trễ mạng LAN!
 2. **Lấy MIN Offset trong 3 mẫu RTT thấp nhất (`KeepLowest = 3`)**:
-   Vì $\text{Now()} = \text{Local} + \text{ClockOffset}$, offset nhỏ hơn nghĩa là Client chạy **sau** Server một chút. Chạy sau thì cơ chế Rewind xử lý bù đắp dễ dàng; nếu chạy trước thì Server sẽ kẹp mốc thời gian về `ServerNow` và phân xử sai thời điểm. Việc chọn min offset tạo ra một độ lệch an toàn có chủ ý.
+   Vì `Now() = Local + ClockOffset`, offset nhỏ hơn nghĩa là Client chạy **sau** Server một chút. Chạy sau thì cơ chế Rewind xử lý bù đắp dễ dàng; nếu chạy trước thì Server sẽ kẹp mốc thời gian về `ServerNow` và phân xử sai thời điểm. Việc chọn min offset tạo ra một độ lệch an toàn có chủ ý.
 
 ## Giám sát trôi đồng hồ (`WatchForDrift`)
 
 Sau khi chốt, Netclock **dừng hẳn việc gửi RPC đo đạc (0 băng thông, 0 CPU)**. 
 
-Tuy nhiên, hệ thống chạy một watchdog thụ động so sánh `Now()` với `GetServerWorldTimeSeconds()` (vốn đã replicate sẵn). Nếu phát hiện chênh lệch vượt quá $1.5\text{s}$ kéo dài $\ge 3\text{s}$ (xảy ra sau level travel hoặc khi máy bị lag hitch cực nặng làm `TimeSeconds` bị reset), hệ thống sẽ **tự động kích hoạt đo lại từ đầu**.
+Tuy nhiên, hệ thống chạy một watchdog thụ động so sánh `Now()` với `GetServerWorldTimeSeconds()` (vốn đã replicate sẵn). Nếu phát hiện chênh lệch vượt quá **1.5s** kéo dài **≥ 3s** (xảy ra sau level travel hoặc khi máy bị lag hitch cực nặng làm `TimeSeconds` bị reset), hệ thống sẽ **tự động kích hoạt đo lại từ đầu**.
 
 ## `FStudentRushScopedWorldTime` — Tua ngược cấp thế giới
 
@@ -282,7 +282,7 @@ Khoảng chờ đó chính là cái đệm. Gói tới trễ hơn bình thườn
 Không đo bằng "khoảng cách giữa hai lần nhận". Đo bằng **hiệu giữa khoảng nhận và khoảng gửi**:
 
 ```cpp
-ArrivalGap = thoi diem nhan hop nay - thoi diem nhan hop truoc   (dong ho cuc bo)
+ArrivalGap = thời điểm nhận hop này - thời điểm nhận hop trước   (đồng hồ cục bộ)
 SendGap    = HopStartTime hop nay   - HopStartTime hop truoc     (dong ho server)
 
 Jitter = max(0, ArrivalGap - SendGap)
@@ -336,7 +336,7 @@ Hệ số `1.5` là biên an toàn: đệm bằng đúng jitter đo được th�
 
 ```cpp
 Target   = max(0.05, GetProxyDelay())          // luong dem mong muon
-Buffered = thoi luong con lai cua hop dang chay + tong thoi luong cac hop trong hang
+Buffered = thời lượng còn lại của hop đang chạy + tổng thời lượng các hop trong hàng
 Err      = (Buffered - Target) / Target
 
 MaxRate  = (Buffered > Target * 2 + JumpDuration) ? 2.0 : 1.15
@@ -366,7 +366,7 @@ if (OldestAvailable > ProxyAppliedHopIndex + 1)
 {
     ++ProxyRingOverrun;      // dem lai
     ProxyQueue.Reset();      // xoa hang
-    // nhay thang toi vi tri hien tai
+    // nhảy thẳng tới vị trí hiện tại
 }
 ```
 
@@ -420,13 +420,13 @@ Server **tua ngược cả thế giới** về mốc client khai, phân xử, r�
 ```cpp
 {
     FStudentRushScopedWorldTime WorldRewind(NetSub, 30.20f);
-    // Trong pham vi nay, MOI he thong doc gio deu nhan ve 30.20:
+    // Trong phạm vi này, MỌI hệ thống đọc giờ đều nhận về 30.20:
     //   obstacle, van troi, border, overlay
     OriginCell = MoveComp->GetMoveOriginCell(false);
     Target     = MoveComp->ResolveMoveTargetFrom(...);
     DestSeat   = MoveComp->ResolveSeatForCellFrom(...);
 }
-// Ra khoi pham vi -> the gioi tro lai gio hien tai
+// Ra khỏi phạm vi -> thế giới trở lại giờ hiện tại
 ```
 
 Cách cài đặt rất gọn: `FStudentRushScopedWorldTime` chỉ đặt một biến `TimeOverride` trên
@@ -510,7 +510,7 @@ lượng bay là lệch luôn mốc phân xử.
 ## Khi tắt Rewind
 
 ```cpp
-RewindTime = ServerNow;    // khong tua nguoc gi ca
+RewindTime = ServerNow;    // không tua ngược gì cả
 ```
 
 | Hậu quả | Chi tiết |
@@ -597,7 +597,7 @@ Trên client:
 
 ```
 CLIENT   Now=132.481   Offset=+38ms   vs vanilla=+81ms
-         [CHOT tu 100 mau, RTT min 11ms]
+         [CHỐT từ 100 mẫu, RTT min 11ms]
          RTTp95=164ms  Spread=22ms  Loss=0%
 ```
 
@@ -606,7 +606,7 @@ CLIENT   Now=132.481   Offset=+38ms   vs vanilla=+81ms
 | `Now` | Giờ server mà client đang tin |
 | `Offset` | Độ lệch giữa đồng hồ cục bộ và giờ server |
 | **`vs vanilla`** | **Con số quan trọng nhất.** Chênh lệch so với `GetServerWorldTimeSeconds()`. Phải xấp xỉ **one-way latency**. Nếu nó gần 0 thì netclock chưa hoạt động. |
-| **`[CHOT ...]`** / **`[dang do]`** | Trạng thái chốt: `[dang do 1.2s, 24 mau, RTT min 12ms]` → `[CHOT tu 100 mau, RTT min 11ms]`. |
+| **`[CHOT ...]`** / **`[dang do]`** | Trạng thái chốt: `[dang do 1.2s, 24 mau, RTT min 12ms]` → `[CHỐT từ 100 mẫu, RTT min 11ms]`. |
 | `RTT min` | RTT nhỏ nhất bắt được — quyết định độ chính xác tối đa của Offset |
 | `RTTp95` | RTT phân vị 90% |
 | `Spread` | Biên độ dao động RTT — lớn nghĩa là mạng không ổn định |
@@ -671,7 +671,7 @@ bạn **không lùi theo** khi server tua ngược.
 ### 2. Netclock chỉ chạy trên client
 
 `Tick()` thoát ngay nếu `GetNetMode() != NM_Client`. Server **là** nguồn giờ, không đo lại.
-Client bắt đầu đo ngay khi khởi tạo level, và tự động đo lại nếu `WatchForDrift` phát hiện lệch $> 1.5\text{s}$.
+Client bắt đầu đo ngay khi khởi tạo level, và tự động đo lại nếu `WatchForDrift` phát hiện lệch **> 1.5s**.
 
 ### 3. RPC đo giờ phải là Unreliable
 

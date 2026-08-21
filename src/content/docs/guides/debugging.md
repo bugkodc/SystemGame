@@ -17,7 +17,7 @@ Trước khi đào sâu vào bất cứ bug nào, kiểm tra bốn thứ này. C
 
 ```ini
 [/Script/StudentRush.StudentRushGridSettings]
-MapSeed=-1        <- moi tran MOT BAN DO KHAC NHAU
+MapSeed=-1        <- mỗi trận MỘT BẢN ĐỒ KHÁC NHAU
 ```
 
 Với `-1`, bạn **không thể tái hiện** bất cứ điều gì. Đặt một số dương trước khi bắt đầu điều tra.

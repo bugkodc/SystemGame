@@ -36,7 +36,7 @@ Bạn đang ở ô `(47, 5)`. Bạn **vuốt lên** để nhảy tới `(48, 5)`
 tay**, nó tính:
 
 ```
-delta = viTriNhacTay - viTriChamVao = (3, -95) pixel
+delta = vịTríNhấcTay - vịTríChạmVào = (3, -95) pixel
 ```
 
 Rồi đưa cho `FStudentRushSwipeResolver::ResolveSwipeDirection` cùng ba ngưỡng:
@@ -83,8 +83,8 @@ Tất cả ✓ ⇒ `ConsumeInput` được gọi.
 `ACharacterGas::ConsumeInput` ([CharacterGas.cpp:299](../../Source/StudentRush/Private/CharacterGas/CharacterGas.cpp:299)):
 
 ```
-MoveSeq     = 7                       <- so thu tu, tang dan
-CarrierTime = 30.20                   <- gio server, theo dong ho da hieu chinh cua client
+MoveSeq     = 7                       <- số thứ tự, tăng dần
+CarrierTime = 30.20                   <- giờ server, theo đồng hồ đã hiệu chỉnh của client
 Direction   = Forward
 ```
 
@@ -112,8 +112,8 @@ Rồi nó **giải luôn nước đi**:
 `ResolveSeatForCellFrom((48,5), (47,5), <chưa có seat>)`:
 
 ```
-Khuc go 4803 luc 30.20:  dau go o Lane 4
-Ban se dap xuong:        Lane 5
+Khúc gỗ 4803 lúc 30.20:  đầu gỗ ở Lane 4
+Bạn sẽ đáp xuống:        Lane 5
                           |
                           v
 Seat = (ObstacleId 4803, Offset = 5 - 4 = 1)
@@ -124,8 +124,8 @@ Seat = (ObstacleId 4803, Offset = 5 - 4 = 1)
 **Bước d — gửi và nhảy**
 
 ```
-Server_SubmitMovePayload(payload)     <- RPC Reliable, gui NGAY
-ASC->TryActivateAbility(...)          <- kich hoat ability
+Server_SubmitMovePayload(payload)     <- RPC Reliable, gửi NGAY
+ASC->TryActivateAbility(...)          <- kích hoạt ability
 ```
 
 Payload chứa: `MoveSeq=7`, `CarrierTime=30.20`, `Direction=Forward`, `OriginCell=(47,5)`,
@@ -156,9 +156,9 @@ Gói tin tới server. Đồng hồ server giờ là **30.29**.
 `Server_SubmitMovePayload_Implementation`:
 
 ```
-CarrierTime cua client       = 30.20
-kep vao khoang [Now-2, Now]  = [28.29, 30.29]   -> 30.20 hop le, giu nguyen
-ServerArrivalTime            = 30.29            <- SERVER tu ghi, khong tin client
+CarrierTime của client       = 30.20
+kẹp vào khoảng [Now-2, Now]  = [28.29, 30.29]   -> 30.20 hợp lệ, giữ nguyên
+ServerArrivalTime            = 30.29            <- SERVER tự ghi, không tin client
 ```
 
 > Server **không tin** giá trị thời gian client gửi một cách vô điều kiện: nó kẹp vào cửa sổ 2
@@ -170,7 +170,7 @@ ServerArrivalTime            = 30.29            <- SERVER tu ghi, khong tin clie
 
 ```
 CanServerAcceptMoveAt(30.20)?
-   Ban co dang bay khong (theo server)?  Khong  ->  CHAP NHAN
+   Bạn có đang bay không (theo server)?  Không  ->  CHẤP NHẬN
 ```
 
 > Nếu bạn spam vuốt, kiểm tra này bắt hai cú nhảy phải cách nhau ít nhất `MoveDuration = 0.35s`
@@ -195,8 +195,8 @@ Rồi:
 
 ```cpp
 FStudentRushScopedWorldTime WorldRewind(NetSub, 30.20);
-// ==> trong pham vi nay, TOAN BO the gioi tro ve giay 30.20:
-//     obstacle, van troi, border, tat ca
+// ==> trong phạm vi này, TOÀN BỘ thế giới trở về giây 30.20:
+//     obstacle, ván trôi, border, tất cả
 OriginCell = MoveComp->GetMoveOriginCell(false);   // (47,5)
 ```
 
@@ -281,8 +281,8 @@ không nhảy giật.
 
 ```
 OnLocalJumpFinished()
-   CarrierSeat     = PendingJumpSeat = (4803, 1)   <- gio ban DANG NGOI tren khuc go
-   PendingJumpSeat = (xoa)
+   CarrierSeat     = PendingJumpSeat = (4803, 1)   <- giờ bạn ĐANG NGỒI trên khúc gỗ
+   PendingJumpSeat = (xoá)
 ```
 
 Từ giây phút này, vị trí hình ảnh của bạn được tính bằng: *"đầu khúc gỗ 4803 đang ở đâu, cộng 1 ô"*.
@@ -291,12 +291,12 @@ Khúc gỗ trôi, bạn trôi theo, mỗi frame tính lại. Không ai phải đ
 ### Trên server
 
 ```
-OnLocalJumpFinished() -> vi co quyen -> ServerResolveLanding()
+OnLocalJumpFinished() -> vì có quyền -> ServerResolveLanding()
 
    bJumping = false
    LandingTime = ServerLastAcceptedClientTime + Duration
                = 30.20 + 0.35
-               = 30.55                    <- moc CLIENT dap, khong phai gio server
+               = 30.55                    <- mốc CLIENT đáp, không phải giờ server
 ```
 
 > Chỗ này rất dễ sai: server phân xử điểm đáp tại **30.55**, tức là mốc *client* đáp, chứ không
@@ -307,12 +307,12 @@ Rồi gọi `JudgePlayerAt(bạn, 30.55)`
 ([StudentRushObstacleSubsystem.cpp:273](../../Source/StudentRush/Private/Gameplay/Obstacle/StudentRushObstacleSubsystem.cpp:273)):
 
 ```
-Buoc 1: Ban co Seat -> tinh o that ra
+Bước 1: Bạn có Seat -> tính ô thật ra
         Luc 30.55, khuc go 4803 co dau o Lane 5
         O cua ban = Lane 5 + Offset 1 = Lane 6
-        -> Ban dang o (48, 6)     (khong phai (48,5) nua! Go da troi.)
+        -> Bạn đang ở (48, 6)     (không phải (48,5) nữa! Gỗ đã trôi.)
 
-        Lane 6 con nam trong 0..9?  ✓
+        Lane 6 còn nằm trong 0..9?  ✓
         (Neu go cho ban ra ngoai rìa -> CHET DUOI)
 
         Cap nhat o luoi phia server: ServerSetCellDerived(48, 6)
@@ -340,9 +340,9 @@ Giả sử ô đích bị chặn theo cách nhìn của server (khúc gỗ đã 
 
 ```
 Server:
-   ResolveMoveTargetFrom(...) tra ve false
+   ResolveMoveTargetFrom(...) trả về false
    -> ServerRejectMove(7)         : NetState.LastProcessedMoveSeq = 7, ForceNetUpdate
-   -> RejectPredictionKey(...)    : bao client go cost/cooldown da tru truoc
+   -> RejectPredictionKey(...)    : báo client gỡ cost/cooldown đã trừ trước
    -> EndAbility(bWasCancelled = true)
 ```
 

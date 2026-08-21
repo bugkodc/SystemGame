@@ -169,10 +169,10 @@ client nhận `Row` mới mà `Lane` còn cũ. Chi tiết:
 
 ```cpp
 FStudentRushScopedWorldTime WorldRewind(NetSub, 30.20);
-// Trong pham vi nay, TOAN BO the gioi tro ve giay 30.20:
-//   obstacle, van troi, border, tat ca
+// Trong phạm vi này, TOÀN BỘ thế giới trở về giây 30.20:
+//   obstacle, ván trôi, border, tất cả
 OriginCell = MoveComp->GetMoveOriginCell(false);
-// ra khoi pham vi -> the gioi tro lai gio hien tai
+// ra khỏi phạm vi -> thế giới trở lại giờ hiện tại
 ```
 
 Nó làm được vì obstacle là hàm thuần của thời gian — xem [obstacle.md](/systems/obstacle/).
@@ -258,9 +258,9 @@ Hàng chờ trước khi nhận: `[ nước 7, nước 8 ]`.
 `OnRepAsProxy` đi một đường hoàn toàn khác:
 
 ```
-NetState toi noi
-   -> lay cac Hop moi tu RecentHops[] xep vao ProxyQueue
-   -> phat lai tung Hop bang DONG HO CUC BO
+NetState tới nơi
+   -> lấy các Hop mới từ RecentHops[] xếp vào ProxyQueue
+   -> phát lại từng Hop bằng ĐỒNG HỒ CỤC BỘ
 ```
 
 Ba đặc điểm, mỗi cái có lý do riêng:

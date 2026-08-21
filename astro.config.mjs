@@ -95,6 +95,13 @@ export default defineConfig({
       defaultLocale: 'root',
       locales: { root: { label: 'Tiếng Việt', lang: 'vi' } },
       sidebar,
+      customCss: ['./src/styles/mermaid.css'],
+      head: [
+        {
+          tag: 'script',
+          attrs: { src: `${base === '/' ? '' : base}/mermaid-zoom.js`, defer: true },
+        },
+      ],
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/bugkodc/SystemGame' },
       ],

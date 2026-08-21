@@ -197,7 +197,7 @@ UI chon skin
 ### Material an toàn — đọc kỹ mục này nếu build Android
 
 ```cpp
-StudentRushSanitizeMaterials(Comp);   // goi sau MOI lan doi material
+StudentRushSanitizeMaterials(Comp);   // gọi sau MỖI lần đổi material
 ```
 
 Material thiếu **usage flag** đúng với loại component (`Used with Static Mesh`,

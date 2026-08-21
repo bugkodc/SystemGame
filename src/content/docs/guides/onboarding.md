@@ -118,11 +118,11 @@ Nếu bạn chưa quen các khái niệm trong Unreal Engine, hãy đọc [Khái
 Sau đó, đọc code theo chuỗi này (mở song song với `walkthrough`):
 
 ```
-AStudentRushPlayerControllerGas::HandleTouch      input vao tu dau
-ACharacterGas::ConsumeInput                       bien thanh payload + ability
-UStudentRushGA_GridMove::ActivateAbility          hai nhanh client/server
-UStudentRushGridMovementComponent::OnRepAsOwner   hoa giai
-UStudentRushObstacleSubsystem::JudgePlayerAt      song hay chet
+AStudentRushPlayerControllerGas::HandleTouch      input vào từ đâu
+ACharacterGas::ConsumeInput                       biến thành payload + ability
+UStudentRushGA_GridMove::ActivateAbility          hai nhánh client/server
+UStudentRushGridMovementComponent::OnRepAsOwner   hoà giải
+UStudentRushObstacleSubsystem::JudgePlayerAt      sống hay chết
 ```
 
 ---
