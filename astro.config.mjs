@@ -95,7 +95,7 @@ export default defineConfig({
       defaultLocale: 'root',
       locales: { root: { label: 'Tiếng Việt', lang: 'vi' } },
       sidebar,
-      customCss: ['./src/styles/mermaid.css'],
+      customCss: ['./src/styles/layout.css', './src/styles/mermaid.css'],
       head: [
         {
           tag: 'script',
