@@ -1,113 +1,110 @@
-# Tài liệu StudentRush
+# StudentRush — portal tài liệu
 
-Bạn đang ở điểm vào của toàn bộ tài liệu dự án. Trang này chỉ làm một việc: **đưa bạn tới đúng
-trang bạn cần, theo đúng thứ tự**.
+Tài liệu kiến trúc và gameplay của **StudentRush**, dựng bằng Astro + Starlight +
+LikeC4 theo [docs-portal-template](https://github.com/Click-Game-Studio/docs-portal-template).
 
----
+**Nội dung tài liệu nằm ở [`src/content/docs/`](src/content/docs/).** Nếu bạn chỉ muốn
+*đọc* tài liệu chứ không đụng vào portal, vào thẳng
+[`src/content/docs/index.md`](src/content/docs/index.md) hoặc mở site đã deploy.
 
-## Nếu đây là lần đầu bạn nghe tới dự án này
+Trang này chỉ nói về **cách chạy và bảo trì portal**.
 
-Đọc đúng bốn trang sau, theo thứ tự. Mất khoảng 45 phút và sau đó bạn hiểu được mọi trang còn lại.
+## Chạy tại máy
 
-| # | Trang | Trả lời câu hỏi |
-|---|---|---|
-| 1 | [Game này là gì](00-game-la-gi.md) | Chơi thế nào? Màn hình trông ra sao? Thắng thua bằng gì? |
-| 2 | [Từ điển thuật ngữ](GLOSSARY.md) | Row, Lane, Band, Seat, Car... nghĩa là gì (có ví dụ, không chỉ định nghĩa) |
-| 3 | [Theo dấu một nước đi](guides/walkthrough-mot-nuoc-di.md) | Từ lúc ngón tay chạm màn hình đến lúc sống hoặc chết, chuyện gì xảy ra? |
-| 4 | [Bản đồ hệ thống](systems/architecture.md) | Có những hệ thống nào? File nào còn dùng, file nào đã bỏ? |
+Cần Node.js 22.22.3 trở lên (`nvm use` để khớp `.nvmrc`).
 
-Nếu bạn là người mới hoặc chưa quen các thuật ngữ trong Unreal Engine, hãy đọc thêm
-[Khái niệm Unreal cho người mới (Unreal Primer)](guides/unreal-primer.md) trước bước 3 — trang này giải thích Subsystem, replication,
-GAS, DeveloperSettings bằng ngôn ngữ đời sống cực kỳ trực quan.
-
----
-
-## Nếu bạn là Game Designer
-
-| # | Trang | Nội dung |
-|---|---|---|
-| 1 | [Game này là gì](00-game-la-gi.md) | Luật chơi hiện tại |
-| 2 | [Từ điển thuật ngữ](GLOSSARY.md) | Nói cùng ngôn ngữ với dev |
-| 3 | [Chỉnh gameplay](guides/tuning-gameplay.md) | **Trang chính của bạn.** Chỉnh gì ở đâu, ảnh hưởng ra sao, test thế nào |
-| 4 | [Thêm nội dung mới](guides/add-new-content.md) | Thêm obstacle / theme / skin |
-
-Bạn **không cần** đọc `systems/` trừ khi muốn hiểu vì sao một knob lại hoạt động như vậy.
-
----
-
-## Nếu bạn cần sửa một hệ thống cụ thể
-
-Vào thẳng trang của hệ thống đó. Mỗi trang có cấu trúc giống nhau:
-
-```
-Trang nay noi ve cai gi     <- 3 cau, doc la biet co dung trang khong
-Truoc khi doc               <- can biet gi truoc
-Hieu bang mot vi du         <- kich ban cu the, so that
-Vi sao lam the nay          <- van de -> giai phap
-Cach no hoat dong           <- chi tiet ky thuat
-Ban se dung vao day khi     <- muon lam X thi sua o dau
-Luat khong duoc pha         <- pha thi hong cai gi
-Khi hong thi tra o day      <- trieu chung -> nguyen nhan
+```bash
+npm ci
 ```
 
-### Thứ tự đọc khuyến nghị cho các hệ thống (Từ nền tảng đến chi tiết)
+```bash
+npm run dev
+```
 
-Đọc theo thứ tự từ 1 đến 10 dưới đây để xây dựng kiến thức theo từng lớp logic (Không gian $\rightarrow$ Vật cản $\rightarrow$ Di chuyển $\rightarrow$ Netcode $\rightarrow$ Trận đấu $\rightarrow$ Dữ liệu):
+Mở `http://localhost:4321/`.
 
-| # | Hệ thống | File tài liệu | Trọng tâm cốt lõi |
-|:---:|---|---|---|
-| **1** | **Bản đồ tổng thể** | [architecture.md](systems/architecture.md) | Toàn cảnh kiến trúc, phân biệt code đang dùng và code cũ |
-| **2** | **Bản đồ & Lưới** | [grid-map.md](systems/grid-map.md) | Không gian thế giới: Cell, Row, Lane, sinh map vô hạn từ Seed |
-| **3** | **Chướng ngại vật** | [obstacle.md](systems/obstacle.md) | Xe, ván trôi, Seat, hàm thuần theo thời gian, phân xử va chạm |
-| **4** | **Điều khiển & Input** | [input.md](systems/input.md) | Vuốt màn hình $\rightarrow$ Hàng đợi đệm $\rightarrow$ Kích hoạt Ability |
-| **5** | **Di chuyển & Netcode cơ bản** | [movement-net.md](systems/movement-net.md) | Gambetta 1 nước đi: Client dự đoán $\rightarrow$ Server duyệt $\rightarrow$ Hoà giải |
-| **6** | **Mạng chuyên sâu (3 cơ chế)** | [network.md](systems/network.md) | 3 bài toán & 3 vũ khí: Netclock, Jitter Buffer, Rewind |
-| **7** | **Vòng đời trận đấu & UI** | [match-flow.md](systems/match-flow.md) | 4 Phase, GameMode, GameState, PlayerState, Ruler, Slate HUD |
-| **8** | **Tường biên (Border)** | [border.md](systems/border.md) | Tường bò từ sau lên kẹp sàn, đồng bộ không tốn băng thông |
-| **9** | **Theme & Skin** | [theme-decorator.md](systems/theme-decorator.md) | Tách biệt hình ảnh và gameplay, bảng TypeId canonical |
-| **10** | **Lưu trữ dữ liệu (Save)** | [save-data.md](systems/save-data.md) | Kiến trúc 2 tầng, Dual slot A/B chống mất điện, Version migration |
+## Kiểm tra trước khi push
 
----
+```bash
+npm run check
+```
 
-## Tra cứu nhanh
+```bash
+npm run verify:root
+```
 
-| Trang | Dùng khi |
+```bash
+npm run verify:subpath
+```
+
+`check` xác thực frontmatter và TypeScript. Hai lệnh `verify` build thật rồi chạy
+validator: mỗi lệnh compile model LikeC4 với `throwIfInvalid`, sinh static output +
+Pagefind, rồi kiểm tra đủ 28 route, link nội bộ, asset và anchor.
+
+Chạy **cả hai** vì lỗi base path vô hình khi dev ở root: `verify:root` dùng `/`,
+`verify:subpath` dùng `/SystemGame` — đúng hình dạng khi deploy lên GitHub Pages.
+
+## Cấu trúc
+
+| Đường dẫn | Nội dung |
 |---|---|
-| [reference/settings.md](reference/settings.md) | Cần biết một tham số làm gì, giá trị đang chạy là bao nhiêu |
-| [reference/data-tables.md](reference/data-tables.md) | Cần biết một DataTable có những cột nào |
-| [guides/debugging.md](guides/debugging.md) | Có bug, cần console command / cách đọc log |
-| [guides/onboarding.md](guides/onboarding.md) | Dựng máy mới, chạy PIE multiplayer |
+| `src/content/docs/` | Toàn bộ tài liệu (Markdown + một trang MDX) |
+| `src/content/docs/architecture.mdx` | Trang mô hình C4, nhúng 5 sơ đồ |
+| `likec4/current/model.c4` | **Model C4 — nguồn sự thật của mọi sơ đồ kiến trúc** |
+| `src/components/DiagramView.tsx` | Component React render sơ đồ LikeC4 |
+| `astro.config.mjs` | Site config + **sidebar viết tay** |
+| `scripts/validate-site.mjs` | Validator: route, link, anchor, Pagefind |
+| `.github/workflows/` | `ci.yml` gác PR · `pages.yml` deploy lên Pages |
 
----
+## Thêm một trang mới
 
-## Vì sao code lại làm thế này — các quyết định kiến trúc (ADR)
+1. Tạo file `.md` dưới `src/content/docs/`, có frontmatter `title` và `description`.
+2. Thêm mục vào mảng `sidebar` trong `astro.config.mjs`.
+3. Thêm route vào `requiredRoutes` trong `scripts/validate-site.mjs`.
+4. Chạy hai lệnh `verify`.
 
-Khi bạn nhìn một đoạn code và nghĩ "sao không làm cách đơn giản hơn?", câu trả lời thường nằm ở đây.
-Mỗi ADR có phần **"Giải thích ngắn cho người mới"** ở đầu.
+Sidebar **cố tình viết tay**, không sinh tự động từ thư mục — để thứ tự đọc là một
+quyết định được review qua diff, chứ không đổi âm thầm mỗi khi ai đó thêm file.
 
-| # | Quyết định | Trả lời câu hỏi |
+Validator bắt được "sidebar trỏ vào trang không tồn tại", nhưng **không** bắt được
+"trang tồn tại mà không ai link tới". Quên bước 2 là trang thành mồ côi.
+
+## Viết link giữa các trang
+
+Dùng đường dẫn tuyệt đối từ gốc, kèm dấu `/` cuối:
+
+```markdown
+[Bản đồ hệ thống](/systems/architecture/)
+```
+
+Đừng tự thêm `/SystemGame` — `src/rehype-base-links.mjs` tự chèn base path đúng một
+lần lúc build. Link tương đối, anchor và URL ngoài giữ nguyên.
+
+## Sơ đồ
+
+Có **hai** loại sơ đồ trong portal này, dùng cho hai việc khác nhau:
+
+| Loại | Viết ở đâu | Dùng cho |
 |---|---|---|
-| [0001](decisions/0001-seat-la-obstacle-id-va-offset.md) | Seat = `(ObstacleId, Offset)` | Sao đứng trên ván lại không lưu toạ độ ô? |
-| [0002](decisions/0002-client-chot-destseat.md) | Client chốt chỗ đáp, server duyệt | Sao lại tin client? Chẳng phải server mới có quyền? |
-| [0003](decisions/0003-netstate-serialize-nguyen-khoi.md) | Gói trạng thái thành một khối | Sao không dùng RPC "nhân vật vừa nhảy"? |
-| [0004](decisions/0004-obstacle-la-ham-thuan-cua-thoi-gian.md) | Obstacle là công thức, không phải Actor | Sao xe không phải là Actor như mọi game Unreal khác? |
-| [0005](decisions/0005-replicate-chunk-seed-thay-vi-o-luoi.md) | Chỉ truyền seed, không truyền map | Sao client lại tự sinh map thay vì nhận từ server? |
-| [0006](decisions/0006-ba-co-che-mang-la-cong-tac-bat-tat-duoc.md) | Ba cơ chế mạng bật/tắt được | Sao netclock/jitter/rewind lại có công tắc? Chúng là tính năng mà? |
+| **LikeC4** | `likec4/current/model.c4` | Kiến trúc tổng thể — C4 mức 1/2/3, tương tác được, bấm vào node là mở trang |
+| **Mermaid** | ```` ```mermaid ```` ngay trong file `.md` | Luồng và trình tự cụ thể bên trong từng trang hệ thống |
 
-**ADR không bao giờ được sửa.** Đổi ý thì viết ADR mới và đánh dấu ADR cũ là `Superseded`. Lý do:
-ADR ghi lại *hoàn cảnh lúc quyết định*; sửa nó là xoá mất lý do khiến code hôm nay trông như vậy.
+Model LikeC4 compile lúc build với `throwIfInvalid: true`: sai cú pháp hoặc tham chiếu
+tới element không tồn tại thì **build gãy**, không render ra sơ đồ trắng.
 
----
+## Deploy
 
-## Quy ước viết tài liệu
+Workflow `pages.yml` đọc hai **repository variable** (không phải secret):
 
-| Mục | Quy ước |
-|---|---|
-| Ngôn ngữ | Tiếng Việt cho phần giải thích. **Thuật ngữ và tên code giữ nguyên tiếng Anh** — `Row`, `Lane`, `Seat`, `UStudentRushGridSubsystem`. Không dịch. |
-| Trích code | Link `file:line`, **không copy code vào doc**. Copy là bảo đảm doc sẽ lệch khỏi code. |
-| Ví dụ | Mỗi khái niệm khó phải có **một ví dụ với số thật**, không chỉ định nghĩa trừu tượng. |
-| Owner | Mỗi trang ghi `Owner` + `Kiểm chứng lần cuối`. Trang không có owner là trang không ai bảo đảm còn đúng. |
-| Cập nhật | Đổi hành vi hệ thống ⇒ sửa doc **trong cùng changelist (CL / submit)**. Đổi tham số ⇒ sửa `reference/settings.md`. |
+```bash
+gh variable set SITE_URL --body "https://bugkodc.github.io"
+```
 
----
-Owner: — · Kiểm chứng lần cuối: 2026-08-19
+```bash
+gh variable set BASE_PATH --body "/SystemGame"
+```
+
+Rồi vào **Settings → Pages → Source** chọn **GitHub Actions**.
+
+Đặt biến **trước** lần push đầu lên `main`, nếu không lần deploy đầu sẽ publish site với
+canonical URL sai.

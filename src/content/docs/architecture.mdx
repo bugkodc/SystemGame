@@ -1,0 +1,171 @@
+---
+title: "Kiến trúc C4"
+description: "Mô hình C4 của StudentRush — sơ đồ Context, Container và Component tương tác được, sinh ra từ model.c4."
+---
+
+import DiagramView from '../../components/DiagramView.tsx';
+
+export const base = import.meta.env.BASE_URL;
+
+export const links = {
+  'studentRush': '/systems/architecture/',
+  'studentRush.client': '/systems/architecture/',
+  'studentRush.server': '/systems/architecture/',
+  'studentRush.world': '/systems/architecture/',
+  'studentRush.content': '/reference/data-tables/',
+  'studentRush.save': '/systems/save-data/',
+  'studentRush.editor': '/guides/debugging/',
+  'studentRush.client.inputBuffer': '/systems/input/',
+  'studentRush.client.movement': '/systems/movement-net/',
+  'studentRush.client.playerController': '/systems/movement-net/',
+  'studentRush.client.gridStream': '/systems/grid-map/',
+  'studentRush.client.abilities': '/systems/input/',
+  'studentRush.client.gridVisualizer': '/systems/theme-decorator/',
+  'studentRush.client.hud': '/systems/match-flow/',
+  'studentRush.client.playerData': '/systems/save-data/',
+  'studentRush.server.gameMode': '/systems/match-flow/',
+  'studentRush.server.gameState': '/systems/match-flow/',
+  'studentRush.server.playerState': '/systems/match-flow/',
+  'studentRush.server.ruler': '/systems/match-flow/',
+  'studentRush.world.net': '/systems/network/',
+  'studentRush.world.grid': '/systems/grid-map/',
+  'studentRush.world.obstacle': '/systems/obstacle/',
+  'studentRush.world.landing': '/systems/obstacle/',
+  'studentRush.world.wall': '/systems/border/',
+  'studentRush.world.decorator': '/systems/theme-decorator/',
+};
+
+Trang này là **mô hình C4** của StudentRush: cùng một kiến trúc nhìn ở bốn độ phóng
+khác nhau, từ "ai dùng game này" xuống tới "class nào gọi class nào".
+
+Sơ đồ được viết bằng text trong [`likec4/current/model.c4`](https://github.com/bugkodc/SystemGame/blob/main/likec4/current/model.c4)
+và compile lúc build. Nghĩa là: **model sai thì build gãy**, không có chuyện sơ đồ
+lệch khỏi thực tế mà không ai biết. Đổi kiến trúc thì sửa `model.c4` trong cùng
+changelist, y như quy ước đã ghi ở [Tổng quan](/).
+
+Sơ đồ **kéo, thu phóng và bấm được**. Bấm vào một khối sẽ mở trang tài liệu của hệ
+thống đó. Bên dưới mỗi sơ đồ đều có link chữ tương đương — sơ đồ chỉ là phần tăng
+cường, không phải con đường duy nhất.
+
+:::note[Chỉ mô tả nhánh GAS đang chạy]
+`Legacy/`, `V2/`, `NetSimple/`, `StepLock/` và `Config/` cố tình **không** có mặt trong
+mô hình này. Chúng vẫn biên dịch được nhưng không nằm trong luồng game hiện tại —
+xem bảng phân biệt ở [Bản đồ hệ thống](/systems/architecture/).
+:::
+
+## C1 · Bối cảnh
+
+Ai đụng vào hệ thống này, và đụng để làm gì.
+
+<DiagramView
+  client:only="react"
+  viewId="landscape"
+  project="current"
+  base={base}
+  label="Sơ đồ C4 mức 1 — bối cảnh hệ thống StudentRush"
+  nodeLinks={links}
+/>
+
+Ba nhóm người, ba đường vào khác nhau: người chơi vào bằng [input](/systems/input/),
+designer vào bằng [bảng dữ liệu](/reference/data-tables/), developer vào bằng
+[DevTools](/guides/debugging/).
+
+## C2 · Container
+
+Cắt hệ thống thành các khối chạy độc lập. Khối đáng chú ý nhất là **Deterministic
+World Core** — nó không phải client, cũng không phải server, mà là *cùng một bản code
+chạy ở cả hai bên*.
+
+<DiagramView
+  client:only="react"
+  viewId="containers"
+  project="current"
+  base={base}
+  label="Sơ đồ C4 mức 2 — các container của StudentRush"
+  nodeLinks={links}
+/>
+
+Đó chính là lý do thứ đi qua dây mạng ngắn đến vậy: nếu hai máy dựng ra cùng một thế
+giới từ cùng một seed thì **không cần truyền thế giới**, chỉ cần truyền seed. Lý do đầy
+đủ nằm ở [ADR-0005](/decisions/0005-replicate-chunk-seed-thay-vi-o-luoi/).
+
+Đọc tiếp: [Game Client](/systems/movement-net/) ·
+[Dedicated Server](/systems/match-flow/) ·
+[Bảng dữ liệu](/reference/data-tables/) ·
+[Save người chơi](/systems/save-data/)
+
+## C3 · Lõi thế giới tất định
+
+Bên trong khối dùng chung. Mọi hệ thống ở đây đều đọc giờ qua **một cửa duy nhất** là
+`NetSubsystem::Now()`, và mọi phân xử sống chết đều đi qua **một hàm duy nhất** là
+`StudentRushResolveLanding()`.
+
+<DiagramView
+  client:only="react"
+  viewId="worldCore"
+  project="current"
+  base={base}
+  label="Sơ đồ C4 mức 3 — lõi thế giới tất định"
+  nodeLinks={links}
+/>
+
+Hai chữ "duy nhất" đó là hai trong năm [luật không được phá](/systems/architecture/).
+Phá luật một thì hai hệ thống bất đồng về "bây giờ là mấy giờ"; phá luật hai thì server
+và client có hai bộ luật va chạm khác nhau.
+
+Đọc tiếp: [NetSubsystem](/systems/network/) · [GridSubsystem](/systems/grid-map/) ·
+[ObstacleSubsystem](/systems/obstacle/) · [BorderSubsystem](/systems/border/) ·
+[DecoratorSubsystem](/systems/theme-decorator/)
+
+## C3 · Client
+
+Đường đi của một cú vuốt: hàng đợi đệm → ability → dự đoán → gửi lên server.
+
+<DiagramView
+  client:only="react"
+  viewId="clientRuntime"
+  project="current"
+  base={base}
+  label="Sơ đồ C4 mức 3 — runtime phía client"
+  nodeLinks={links}
+/>
+
+Client **dự đoán để hiển thị**, không phải để quyết định. Xem từng bước bằng số thật ở
+[Theo dấu một nước đi](/guides/walkthrough-mot-nuoc-di/).
+
+Đọc tiếp: [InputBufferSubsystem](/systems/input/) ·
+[GridMovementComponent](/systems/movement-net/) ·
+[GridStreamComponent](/systems/grid-map/) · [HUD](/systems/match-flow/) ·
+[PlayerDataSubsystem](/systems/save-data/)
+
+## C3 · Server
+
+Nơi duy nhất chốt sống chết, tính điểm và kết thúc trận.
+
+<DiagramView
+  client:only="react"
+  viewId="serverRuntime"
+  project="current"
+  base={base}
+  label="Sơ đồ C4 mức 3 — runtime phía server"
+  nodeLinks={links}
+/>
+
+Server duyệt lại nước đi client gửi lên bằng **đúng hàm** client đã dùng để dự đoán.
+Vì sao lại tin client chốt ô đáp trước:
+[ADR-0002](/decisions/0002-client-chot-destseat/).
+
+Đọc tiếp: [GameModeGas và Ruler](/systems/match-flow/) ·
+[Tường biên](/systems/border/)
+
+## Sửa mô hình này thế nào
+
+Toàn bộ sơ đồ trên trang này đến từ một file duy nhất: `likec4/current/model.c4`.
+
+1. Sửa `model.c4` — thêm element, sửa quan hệ, hoặc thêm `view` mới.
+2. Nếu thêm view: truyền `viewId` mới vào một `<DiagramView />` trên trang này.
+3. Nếu thêm element cần bấm được: thêm ID đầy đủ của nó vào bảng `links` ở đầu trang.
+4. Chạy `npm run verify:root` và `npm run verify:subpath`.
+
+`throwIfInvalid` đang bật, nên tham chiếu sai tên hay cú pháp hỏng sẽ **làm gãy build**
+và in ra đúng dòng gây lỗi — chứ không render ra sơ đồ trắng.

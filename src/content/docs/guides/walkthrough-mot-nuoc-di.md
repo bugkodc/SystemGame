@@ -1,0 +1,480 @@
+---
+title: "Theo dấu một nước đi — từ ngón tay tới sống hoặc chết"
+description: "Theo dấu một nước đi từ lúc ngón tay chạm màn hình đến lúc sống hoặc chết."
+---
+Owner: — · Kiểm chứng lần cuối: 2026-08-19
+
+Đây là trang quan trọng nhất cho người mới. Chúng ta lấy **một** cú vuốt và đi theo nó qua toàn bộ
+hệ thống, với **số liệu cụ thể**. Đọc xong bạn hiểu được cách tất cả các mảnh ghép vào nhau.
+
+**Trước khi đọc**: [Game này là gì](/game-la-gi/) và [Từ điển](/glossary/).
+Nếu chưa quen Unreal: [Unreal primer](/guides/unreal-primer/).
+
+---
+
+## Bối cảnh
+
+Bạn đang chơi cùng một người bạn. Ping của bạn là **160ms** (một chiều 80ms).
+
+```
+        Lane  3   4   5   6   7
+            +---+---+---+---+---+
+   Row 48   | ~ |###|###|###| ~ |    <- SONG. Khuc go phu Lane 4,5,6.
+            +---+---+---+---+---+       Khuc go co ObstacleId = 4803
+   Row 47   |   |   | P |   |   |    <- CO. Ban dang o day.
+            +---+---+---+---+---+
+```
+
+Bạn đang ở ô `(47, 5)`. Bạn **vuốt lên** để nhảy tới `(48, 5)` — nhảy lên khúc gỗ.
+
+Đồng hồ server lúc bạn bấm: **30.20 giây**.
+
+> Trong game thật, "khúc gỗ" là một `Car` được lập lịch chứ không phải Actor. Nó có `Verdict = Carried`.
+> Xem [obstacle.md](/systems/obstacle/).
+
+---
+
+## Giai đoạn 1 — Ngón tay tới hàng đợi (trên máy bạn, 0ms)
+
+### 1.1 Nhận cử chỉ
+
+`AStudentRushPlayerControllerGas::HandleTouch` đã ghi lại vị trí lúc bạn **chạm**. Khi bạn **nhấc
+tay**, nó tính:
+
+```
+delta = viTriNhacTay - viTriChamVao = (3, -95) pixel
+```
+
+Rồi đưa cho `FStudentRushSwipeResolver::ResolveSwipeDirection` cùng ba ngưỡng:
+
+| Kiểm tra | Giá trị | Kết quả |
+|---|---|---|
+| Độ dài `95` có vượt `SwipeMinDistance = 40` không? | 95 > 40 | ✓ |
+| Trục dọc có trội hơn trục ngang `SwipeAxisDominanceRatio = 1.12` lần không? | 95 / 3 = 31.7 | ✓ |
+
+⇒ Kết luận: **`Forward`**.
+
+> Nếu bạn chỉ chạm nhẹ (dưới 25px, dưới 0.25s), nó được coi là **tap**. Với cấu hình đang chạy
+> (`bTapAlwaysMovesForward = False`), tap **không** làm gì cả.
+
+### 1.2 Vào hàng đợi
+
+Cử chỉ được đóng gói thành `FStudentRushInputIntent` và đẩy vào
+`UStudentRushInputBufferSubsystem`. Nó nhận một **timer hết hạn** theo `TimeToLive` cấu hình trong
+`DA_InputConfig`.
+
+**Vì sao phải có hàng đợi?** Vì bạn hay vuốt nhanh hơn tốc độ nhân vật nhảy (0.35s/cú). Nếu vứt
+bỏ cú vuốt đến sớm thì cảm giác "mất input". Nếu giữ mãi thì nhân vật đi thừa bước. Hàng đợi có
+hạn sử dụng giải quyết cả hai.
+
+### 1.3 Rút khỏi hàng đợi
+
+`TryConsume()` hỏi Pawn: "nhận được không?" — `ACharacterGas::CanConsumeInput`:
+
+| Kiểm tra | Trạng thái |
+|---|---|
+| Trận đang ở phase `Playing`? | ✓ |
+| Bạn còn sống? | ✓ |
+| Bạn **không** đang bay? | ✓ |
+| Ability kích hoạt được? | ✓ |
+
+Tất cả ✓ ⇒ `ConsumeInput` được gọi.
+
+---
+
+## Giai đoạn 2 — Máy bạn tự tính trước (0ms)
+
+Đây là chỗ then chốt. Máy bạn **không hỏi server** — nó tự giải bài toán, rồi mới báo cho server biết.
+
+`ACharacterGas::ConsumeInput` ([CharacterGas.cpp:299](../../Source/StudentRush/Private/CharacterGas/CharacterGas.cpp:299)):
+
+```
+MoveSeq     = 7                       <- so thu tu, tang dan
+CarrierTime = 30.20                   <- gio server, theo dong ho da hieu chinh cua client
+Direction   = Forward
+```
+
+Rồi nó **giải luôn nước đi**:
+
+**Bước a — ô đích ở đâu?**
+`ResolveMoveTargetFrom(Move, (47,5), Forward)`:
+- Hỏi lưới: từ `(47,5)` đi tới thì sang Lane nào? Với `FlatShapePattern` ⇒ vẫn Lane 5.
+- Ô đích = `(48, 5)`. Lane 5 nằm trong `0..9` ✓
+
+**Bước b — đứng vào đó có sao không?**
+`StudentRushResolveLanding(obstacle, occupancy)`:
+
+```
+occupancy cua (48,5)      = Blocked_Water           (nen la nuoc)
+obstacle phu (48,5)       = Car 4803, Verdict = Carried
+                             |
+                             v
+ket qua: bCarried = true, khong chan, khong chet
+```
+
+> Chú ý cách hai thông tin được cộng lại: **nền** nói "đây là nước, chết đuối", **obstacle** nói
+> "có khúc gỗ, chở được". Kết quả cuối là "được chở". Đây là toàn bộ nội dung của
+> `StudentRushResolveLanding` — nơi **duy nhất** trong dự án quyết định sống chết.
+
+**Bước c — sẽ ngồi ở đâu trên khúc gỗ?**
+`ResolveSeatForCellFrom((48,5), (47,5), <chưa có seat>)`:
+
+```
+Khuc go 4803 luc 30.20:  dau go o Lane 4
+Ban se dap xuong:        Lane 5
+                          |
+                          v
+Seat = (ObstacleId 4803, Offset = 5 - 4 = 1)
+```
+
+**Nhớ con số `Offset = 1` này** — nó sẽ theo bạn suốt phần còn lại.
+
+**Bước d — gửi và nhảy**
+
+```
+Server_SubmitMovePayload(payload)     <- RPC Reliable, gui NGAY
+ASC->TryActivateAbility(...)          <- kich hoat ability
+```
+
+Payload chứa: `MoveSeq=7`, `CarrierTime=30.20`, `Direction=Forward`, `OriginCell=(47,5)`,
+`TargetCell=(48,5)`, `DestSeat=(4803, 1)`.
+
+> **Thứ tự có ý nghĩa**: payload gửi **trước** activation. Cả hai đều `Reliable` trên cùng một kết
+> nối nên Unreal bảo đảm thứ tự — payload luôn tới server trước. Nhờ vậy server chỉ cần lấy cái cũ
+> nhất trong hàng, không cần ghép cặp bằng ID.
+
+### Nhân vật nhảy ngay bây giờ
+
+Ability chạy nhánh client → `StartJumpMove(...)`. Trên màn hình bạn, nhân vật **đã đang bay**.
+Tổng thời gian từ lúc nhấc tay: gần bằng 0.
+
+Trong lúc bay:
+- `CarrierSeat` bị **xoá** (bạn không ngồi trên gì cả khi đang bay)
+- `PendingJumpSeat = (4803, 1)` — chỗ sẽ ngồi khi đáp
+- Nước đi được đẩy vào hàng chờ xác nhận: `PendingMoves = [ {seq 7, Forward, 30.20} ]`
+
+---
+
+## Giai đoạn 3 — Server phân xử (80ms)
+
+Gói tin tới server. Đồng hồ server giờ là **30.29**.
+
+### 3.1 Nhận payload
+
+`Server_SubmitMovePayload_Implementation`:
+
+```
+CarrierTime cua client       = 30.20
+kep vao khoang [Now-2, Now]  = [28.29, 30.29]   -> 30.20 hop le, giu nguyen
+ServerArrivalTime            = 30.29            <- SERVER tu ghi, khong tin client
+```
+
+> Server **không tin** giá trị thời gian client gửi một cách vô điều kiện: nó kẹp vào cửa sổ 2
+> giây, và tự ghi mốc lúc gói tin tới nơi. Hàng đợi tối đa 8 payload, quá thì bỏ cái cũ nhất.
+
+### 3.2 Kiểm tra hợp lệ
+
+`UStudentRushGA_GridMove::ActivateAbility`, nhánh `HasAuthority`:
+
+```
+CanServerAcceptMoveAt(30.20)?
+   Ban co dang bay khong (theo server)?  Khong  ->  CHAP NHAN
+```
+
+> Nếu bạn spam vuốt, kiểm tra này bắt hai cú nhảy phải cách nhau ít nhất `MoveDuration = 0.35s`
+> **theo đồng hồ client**. Không qua ⇒ `ServerRejectMove` (xem [Giai đoạn 6](#giai-đoạn-6--nếu-server-từ-chối)).
+
+### 3.3 Tua ngược thế giới
+
+Đây là phần thú vị nhất. Server đang ở giây 30.29, nhưng bạn bấm lúc 30.20. Trong 90ms đó **khúc
+gỗ đã trôi**. Nếu server phân xử ở 30.29 thì bạn có thể chết oan.
+
+```
+GetRewindBudget()
+   = clamp(ping/2 + 0.15, 0.25, 0.60)
+   = clamp(0.160/2 + 0.15, 0.25, 0.60)
+   = clamp(0.23, 0.25, 0.60)
+   = 0.25                                   <- san 0.25s vi kenh Reliable phai cho gui lai
+
+QueueWait  = 30.29 - 30.29 = 0.00           <- payload khong phai nam cho
+Budget     = 0.25 + 0.00 = 0.25
+
+RewindTime = max(30.20, 30.29 - 0.25)
+           = max(30.20, 30.04)
+           = 30.20                          <- tua ve DUNG moc ban bam
+```
+
+> **Vì sao có trần 0.60s?** Vì đây cũng chính là **cửa sổ gian lận**. Client khai mốc càng xa quá
+> khứ thì càng có lợi. Trần chặn điều đó lại. Khi bị chặn, log ghi `siet=1`.
+
+Rồi:
+
+```cpp
+FStudentRushScopedWorldTime WorldRewind(NetSub, 30.20);
+// ==> trong pham vi nay, TOAN BO the gioi tro ve giay 30.20:
+//     obstacle, van troi, border, tat ca
+OriginCell = MoveComp->GetMoveOriginCell(false);   // (47,5)
+```
+
+### 3.4 So với thứ client khai
+
+Server tính độc lập, rồi **đối chiếu**:
+
+| Thứ | Server tự tính | Client khai | Xử lý |
+|---|---|---|---|
+| Ô xuất phát | `(47,5)` | `(47,5)` | Khớp ⇒ dùng |
+| Ô đích | `(48,5)` | `(48,5)` | Khớp ⇒ dùng |
+| Seat | `(4803, 1)` | `(4803, 1)` | Cùng `ObstacleId` ⇒ **dùng của client** |
+
+> **Sao lại dùng của client?** Vì `Offset` được tính bằng `ô − vị trí đầu ván`, mà vị trí đầu ván
+> là **hàm bậc thang** của thời gian. Server và client lệch đồng hồ 20ms mà rơi đúng chỗ bậc thang
+> nhảy thì `Offset` lệch **nguyên một ô** — và bạn bị kéo sang ô khác ngay sau khi đáp.
+>
+> Chốt một lần ở client rồi cho server duyệt thì hết bất định. Server vẫn chặn: chỉ duyệt khi lệch
+> **không quá 1 ô**. Chi tiết: [ADR-0002](/decisions/0002-client-chot-destseat/).
+
+### 3.5 Chốt
+
+`ServerCommitMove(...)` ghi vào `NetState`:
+
+```
+StartRow/StartLane  = 47, 5              <- diem xuat phat
+StartSeat           = (khong co)
+HopStartTime        = 30.29              <- gio SERVER luc chot
+MoveKind            = Move
+Row/Lane            = 48, 5              <- diem den
+Seat                = (4803, 1)          <- cho se ngoi khi dap
+LastProcessedMoveSeq= 7                  <- WATERMARK
+bJumping            = true
+HopIndex            = ...+1
+RecentHops         += { hop moi }        <- giu 4 cai gan nhat
+```
+
+rồi gọi `ForceNetUpdate()` để đẩy đi ngay, không đợi nhịp replicate.
+
+Server cũng **tự chạy cú nhảy trên bản mô phỏng của nó** (`ExecuteMoveLogic` được gọi ở cả hai nhánh).
+
+---
+
+## Giai đoạn 4 — Máy bạn nhận kết quả (160ms)
+
+`NetState` tới nơi ⇒ `OnRep_NetState` ⇒ vì bạn là chủ nhân vật ⇒ `OnRepAsOwner`
+([StudentRushGridMovementComponent.cpp:129](../../Source/StudentRush/Private/CharacterGas/StudentRushGridMovementComponent.cpp:129)):
+
+```
+Watermark = 7
+   -> xoa moi PendingMove co MoveSeq <= 7
+   -> PendingMoves = []   (rong)
+
+Cell = (48,5) tu NetState
+Seat = (4803, 1) tu NetState
+
+khong con nuoc nao trong hang -> khong phai replay gi ca
+ApplyReconciledState((48,5), (4803,1))
+```
+
+Vì bạn **vẫn đang bay** (mới 160ms trong tổng 350ms), hàm này chỉ cập nhật `PendingJumpSeat`,
+**không** dịch chuyển hình ảnh. Người chơi không thấy giật gì cả.
+
+### Nếu bạn đã vuốt thêm một cú nữa trong lúc chờ?
+
+Giả sử ở 100ms bạn vuốt sang phải (`MoveSeq = 8`). Lúc gói tin của nước 7 về, hàng chờ còn
+`[{seq 8, Right, 30.30}]`. Client sẽ **phát lại** nước 8 lên trên kết quả server đã chốt:
+
+```
+bat dau tu Cell=(48,5), Seat=(4803,1)          <- su that tu server
+
+phat lai nuoc 8:
+   dat dong ho ve 30.30 (moc client bam nuoc 8)
+   vi co Seat -> tinh lai o that: khuc go da troi, gio o (48,6)
+   di sang phai -> (48,7)
+   Seat moi     -> tinh lai
+
+Cell cuoi = (48,7)
+```
+
+Đây chính là **reconciliation**: giữ nguyên sự thật từ server, rồi áp lại những nước server chưa
+kịp xử lý. Nếu kết quả khác dự đoán cũ, hình ảnh sẽ **trượt mượt** về chỗ đúng nhờ `RenderOffset`,
+không nhảy giật.
+
+---
+
+## Giai đoạn 5 — Hạ cánh (350ms)
+
+### Trên máy bạn
+
+```
+OnLocalJumpFinished()
+   CarrierSeat     = PendingJumpSeat = (4803, 1)   <- gio ban DANG NGOI tren khuc go
+   PendingJumpSeat = (xoa)
+```
+
+Từ giây phút này, vị trí hình ảnh của bạn được tính bằng: *"đầu khúc gỗ 4803 đang ở đâu, cộng 1 ô"*.
+Khúc gỗ trôi, bạn trôi theo, mỗi frame tính lại. Không ai phải đẩy bạn từng bước.
+
+### Trên server
+
+```
+OnLocalJumpFinished() -> vi co quyen -> ServerResolveLanding()
+
+   bJumping = false
+   LandingTime = ServerLastAcceptedClientTime + Duration
+               = 30.20 + 0.35
+               = 30.55                    <- moc CLIENT dap, khong phai gio server
+```
+
+> Chỗ này rất dễ sai: server phân xử điểm đáp tại **30.55**, tức là mốc *client* đáp, chứ không
+> phải giờ hiện tại của server. Nếu dùng giờ server thì bạn bị phân xử ở một thời điểm mà khúc gỗ
+> đã trôi thêm — và có thể chết oan.
+
+Rồi gọi `JudgePlayerAt(bạn, 30.55)`
+([StudentRushObstacleSubsystem.cpp:273](../../Source/StudentRush/Private/Gameplay/Obstacle/StudentRushObstacleSubsystem.cpp:273)):
+
+```
+Buoc 1: Ban co Seat -> tinh o that ra
+        Luc 30.55, khuc go 4803 co dau o Lane 5
+        O cua ban = Lane 5 + Offset 1 = Lane 6
+        -> Ban dang o (48, 6)     (khong phai (48,5) nua! Go da troi.)
+
+        Lane 6 con nam trong 0..9?  ✓
+        (Neu go cho ban ra ngoai rìa -> CHET DUOI)
+
+        Cap nhat o luoi phia server: ServerSetCellDerived(48, 6)
+
+Buoc 2: Phan xu o (48,6) luc 30.55
+        occupancy = Blocked_Water
+        obstacle  = Car 4803, Verdict = Carried
+        -> StudentRushResolveLanding -> bCarried
+        -> Giu nguyen Seat. Ban song.
+```
+
+### Từ đây trở đi
+
+Mỗi tick của server, `JudgePlayerAt` chạy lại. Khúc gỗ trôi ⇒ ô của bạn được tính lại ⇒ khi gỗ đưa
+bạn tới bờ bên kia (hoặc ra khỏi rìa lưới), kết quả sẽ khác.
+
+> **Chú ý về hiệu năng**: server **không** ép gửi vị trí mỗi bước gỗ trôi. Cả client sở hữu lẫn
+> người xem đều tự tính ô từ Seat. Ô lưới phía server chỉ để border, sinh hàng và tính điểm dùng.
+
+---
+
+## Giai đoạn 6 — Nếu server từ chối
+
+Giả sử ô đích bị chặn theo cách nhìn của server (khúc gỗ đã trôi qua, không ai đỡ bạn):
+
+```
+Server:
+   ResolveMoveTargetFrom(...) tra ve false
+   -> ServerRejectMove(7)         : NetState.LastProcessedMoveSeq = 7, ForceNetUpdate
+   -> RejectPredictionKey(...)    : bao client go cost/cooldown da tru truoc
+   -> EndAbility(bWasCancelled = true)
+```
+
+Client nhận `NetState` với watermark = 7 nhưng ô **vẫn là ô cũ** `(47,5)`. `OnRepAsOwner` xoá nước
+7 khỏi hàng chờ, hoà giải ra `(47,5)` ⇒ nhân vật **trượt mượt trở về** ô cũ.
+
+> **Hai cơ chế gỡ khác nhau, đừng nhầm**:
+> - **Watermark** (`LastProcessedMoveSeq`) gỡ **chuyển động**
+> - **Prediction key** của GAS gỡ **cost/cooldown**
+>
+> Chúng hoàn toàn tách rời.
+
+---
+
+## Người bạn của bạn nhìn thấy gì
+
+Trên **máy của người bạn**, nhân vật của bạn là `SimulatedProxy`. Đường đi hoàn toàn khác:
+
+```
+NetState toi noi
+   -> OnRepAsProxy
+   -> ProxyEnqueueFromNetState()      : lay cac Hop moi tu RecentHops[] xep vao hang
+   -> phat lai tung Hop, dung DONG HO CUC BO
+```
+
+Ba điểm khác biệt đáng chú ý:
+
+**1. Có độ trễ cố ý (jitter buffer).** Hop được giữ lại một khoảng trước khi phát. Mục đích: gấp
+độ mất gói, để mạng phập phù không làm nhân vật giật. Khoảng trễ này **tự điều chỉnh**: xấu đi thì
+nới ngay, tốt lên thì thu từ từ.
+
+**2. Không đọc `HopStartTime` để tính tiến độ cú nhảy.** Nghe có vẻ ngược đời, nhưng có lý do: khi
+phải vá một hop đã bị mất, hop đó *đã quá hạn* theo giờ server ⇒ tiến độ bị kẹp về 1 ⇒ cú nhảy bị
+bỏ qua hoàn toàn, nhân vật dịch chuyển tức thời. Dùng đồng hồ cục bộ thì mọi cú nhảy đều chạy đủ
+cung, chỉ trễ hơn.
+
+**3. Hai đầu mút được tính lại mỗi frame.** Điểm xuất phát và điểm đến của cú nhảy đều được giải
+lại ở giờ hiện tại. Đầu nào nằm trên ván thì trôi theo ván. Đây là lý do bạn không thấy nhân vật
+người khác lơ lửng cạnh khúc gỗ đang chạy.
+
+---
+
+## Toàn cảnh
+
+```
+ THOI GIAN     MAY BAN                          SERVER
+ --------------------------------------------------------------------------
+   0ms      vuot -> hang doi
+            giai nuoc di, tao Seat (4803,1)
+            gui payload  ----------------------->
+            NHAN VAT NHAY NGAY
+
+  80ms                                       payload toi noi
+                                             tua the gioi ve 30.20
+                                             phan xu, duyet Seat cua client
+                                             ghi NetState, ForceNetUpdate
+                                       <----- gui ve
+
+ 160ms      NetState toi noi
+            watermark 7 -> xoa nuoc 7
+            phat lai cac nuoc con cho
+            (dang bay -> chua doi hinh anh)
+
+ 350ms      ha canh
+            CarrierSeat = (4803,1)           ha canh
+            BAT DAU TROI THEO GO             ServerResolveLanding()
+                                             JudgePlayerAt(t = 30.55)
+                                             tinh o that: (48,6)
+                                             ket luan: Carried -> song
+```
+
+---
+
+## Bạn vừa đi qua những hệ thống nào
+
+| Hệ thống | Vai trò trong ví dụ này | Đọc thêm |
+|---|---|---|
+| Input | Vuốt → hướng → hàng đợi | [input.md](/systems/input/) |
+| Grid | Ô đích ở đâu, nền là gì | [grid-map.md](/systems/grid-map/) |
+| Obstacle | Khúc gỗ ở đâu lúc 30.20 và lúc 30.55 | [obstacle.md](/systems/obstacle/) |
+| Movement | Dự đoán, hoà giải, nội suy | [movement-net.md](/systems/movement-net/) |
+| Mạng | Netclock, jitter buffer, rewind — ba cơ chế bạn vừa thấy chạy | [network.md](/systems/network/) |
+| Match | Vì sao input chỉ được nhận ở phase `Playing` | [match-flow.md](/systems/match-flow/) |
+
+---
+
+## Tự kiểm tra hiểu bài
+
+Trả lời được năm câu này thì bạn đã nắm phần cốt lõi:
+
+1. Vì sao client tự giải nước đi thay vì hỏi server?
+2. Vì sao `Offset = 1` không đổi dù khúc gỗ trôi đi?
+3. Vì sao server phân xử điểm đáp ở giây **30.55** chứ không phải giờ hiện tại của nó?
+4. Nếu ping của bạn là 1.5 giây, `RewindTime` sẽ bằng bao nhiêu, và điều đó gây hậu quả gì?
+5. Vì sao proxy dùng đồng hồ cục bộ thay vì `HopStartTime`?
+
+<details>
+<summary>Gợi ý đáp án</summary>
+
+1. Để nhân vật nhảy ngay, không đợi mạng. Server vẫn là bên chốt cuối cùng.
+2. Vì Seat ghi vị trí **so với khúc gỗ**, không phải so với bản đồ. Gỗ trôi thì cả gỗ lẫn người
+   cùng trôi, khoảng cách giữa hai thứ không đổi.
+3. Vì đó là mốc mà **client** đáp. Phân xử ở giờ server thì thế giới đã trôi thêm 90ms, người chơi
+   dễ chết oan.
+4. `Budget` bị kẹp ở trần **0.60s**, nên `RewindTime = ServerNow − 0.60`, lớn hơn mốc bạn khai ⇒
+   log ghi `siet=1`. Server phân xử ở một thời điểm sau lúc bạn bấm ⇒ bạn có thể chết oan. Đây là
+   cái giá phải trả để chặn gian lận.
+5. Vì hop bị mất rồi vá lại đã quá hạn theo giờ server; dùng giờ server thì tiến độ kẹp về 1 và cú
+   nhảy bị bỏ, nhân vật dịch chuyển tức thời.
+
+</details>
