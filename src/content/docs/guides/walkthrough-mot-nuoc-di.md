@@ -16,14 +16,8 @@ Nếu chưa quen Unreal: [Unreal primer](/guides/unreal-primer/).
 
 Bạn đang chơi cùng một người bạn. Ping của bạn là **160ms** (một chiều 80ms).
 
-```
-        Lane  3   4   5   6   7
-            +---+---+---+---+---+
-   Row 48   | ~ |###|###|###| ~ |    <- SONG. Khuc go phu Lane 4,5,6.
-            +---+---+---+---+---+       Khuc go co ObstacleId = 4803
-   Row 47   |   |   | P |   |   |    <- CO. Ban dang o day.
-            +---+---+---+---+---+
-```
+<!-- Sinh bằng: node scripts/diagrams/walkthrough-tinh-huong.mjs — sửa bộ sinh, đừng sửa tay SVG. -->
+<svg viewBox="0 0 646 176" role="img" aria-label="Tình huống xuất phát: người chơi ở Row 47 Lane 5 trên cỏ, khúc gỗ phủ Lane 4 đến 6 ở Row 48 trên sông" style="width:100%;max-width:646px;height:auto;color:var(--sl-color-text)"><g fill="currentColor" font-family="system-ui,sans-serif" font-size="11" opacity="0.65" text-anchor="middle"><text x="52" y="24" text-anchor="end">Lane</text><text x="93" y="24">3</text><text x="149" y="24">4</text><text x="205" y="24">5</text><text x="261" y="24">6</text><text x="317" y="24">7</text></g><text x="52" y="65" fill="currentColor" font-family="system-ui,sans-serif" font-size="11" opacity="0.65" text-anchor="end">Row 48</text><rect x="66" y="34" width="54" height="54" rx="4" fill="#3b82f6" opacity="0.22"/><rect x="66" y="34" width="54" height="54" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="122" y="34" width="54" height="54" rx="4" fill="#3b82f6" opacity="0.22"/><rect x="122" y="34" width="54" height="54" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="178" y="34" width="54" height="54" rx="4" fill="#3b82f6" opacity="0.22"/><rect x="178" y="34" width="54" height="54" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="234" y="34" width="54" height="54" rx="4" fill="#3b82f6" opacity="0.22"/><rect x="234" y="34" width="54" height="54" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="290" y="34" width="54" height="54" rx="4" fill="#3b82f6" opacity="0.22"/><rect x="290" y="34" width="54" height="54" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="124" y="45" width="162" height="32" rx="4" fill="#a16207" opacity="0.8"/><text x="360" y="65" fill="currentColor" font-family="system-ui,sans-serif" font-size="12" opacity="0.85">SÔNG — khúc gỗ có ObstacleId 4803</text><text x="52" y="121" fill="currentColor" font-family="system-ui,sans-serif" font-size="11" opacity="0.65" text-anchor="end">Row 47</text><rect x="66" y="90" width="54" height="54" rx="4" fill="#22c55e" opacity="0.18"/><rect x="66" y="90" width="54" height="54" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="122" y="90" width="54" height="54" rx="4" fill="#22c55e" opacity="0.18"/><rect x="122" y="90" width="54" height="54" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="178" y="90" width="54" height="54" rx="4" fill="#22c55e" opacity="0.18"/><rect x="178" y="90" width="54" height="54" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="234" y="90" width="54" height="54" rx="4" fill="#22c55e" opacity="0.18"/><rect x="234" y="90" width="54" height="54" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="290" y="90" width="54" height="54" rx="4" fill="#22c55e" opacity="0.18"/><rect x="290" y="90" width="54" height="54" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><circle cx="205" cy="117" r="15" fill="#f59e0b"/><circle cx="205" cy="117" r="15" fill="none" stroke="currentColor" stroke-width="2"/><text x="205" y="122" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#1f2937" text-anchor="middle">P</text><text x="360" y="121" fill="currentColor" font-family="system-ui,sans-serif" font-size="12" opacity="0.85">CỎ — bạn đang ở đây</text><path d="M205 98 L205 82" stroke="currentColor" stroke-width="3" fill="none" marker-end="url(#wt-arrow)"/><text x="66" y="168" fill="currentColor" font-family="system-ui,sans-serif" font-size="12" opacity="0.75">Bạn vuốt lên: (47, 5) → (48, 5), nhảy lên khúc gỗ</text><defs><marker id="wt-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs></svg>
 
 Bạn đang ở ô `(47, 5)`. Bạn **vuốt lên** để nhảy tới `(48, 5)` — nhảy lên khúc gỗ.
 
@@ -411,31 +405,18 @@ người khác lơ lửng cạnh khúc gỗ đang chạy.
 
 ## Toàn cảnh
 
-```
- THOI GIAN     MAY BAN                          SERVER
- --------------------------------------------------------------------------
-   0ms      vuot -> hang doi
-            giai nuoc di, tao Seat (4803,1)
-            gui payload  ----------------------->
-            NHAN VAT NHAY NGAY
+```mermaid
+sequenceDiagram
+    participant B as Máy bạn
+    participant S as Server
 
-  80ms                                       payload toi noi
-                                             tua the gioi ve 30.20
-                                             phan xu, duyet Seat cua client
-                                             ghi NetState, ForceNetUpdate
-                                       <----- gui ve
-
- 160ms      NetState toi noi
-            watermark 7 -> xoa nuoc 7
-            phat lai cac nuoc con cho
-            (dang bay -> chua doi hinh anh)
-
- 350ms      ha canh
-            CarrierSeat = (4803,1)           ha canh
-            BAT DAU TROI THEO GO             ServerResolveLanding()
-                                             JudgePlayerAt(t = 30.55)
-                                             tinh o that: (48,6)
-                                             ket luan: Carried -> song
+    Note over B: 0ms — vuốt vào hàng đợi<br/>giải nước đi, tạo Seat (4803, 1)<br/>NHÂN VẬT NHẢY NGAY
+    B->>S: gửi payload
+    Note over S: 80ms — payload tới nơi<br/>tua thế giới về 30.20<br/>phân xử, duyệt Seat client khai<br/>ghi NetState, ForceNetUpdate
+    S-->>B: gửi NetState về
+    Note over B: 160ms — NetState tới nơi<br/>watermark 7 xoá nước 7<br/>phát lại các nước còn chờ<br/>(đang bay nên chưa đổi hình ảnh)
+    Note over B: 350ms — hạ cánh<br/>CarrierSeat = (4803, 1)<br/>BẮT ĐẦU TRÔI THEO GỖ
+    Note over S: 350ms — hạ cánh<br/>ServerResolveLanding()<br/>JudgePlayerAt(t = 30.55)<br/>tính ô thật: (48, 6)<br/>kết luận: Carried → sống
 ```
 
 ---

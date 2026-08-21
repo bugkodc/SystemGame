@@ -157,7 +157,7 @@ Offset giữa hai máy thực chất là **một hằng số vật lý** — nó
 
 Sai số của phép đo NTP là:
 \[\text{Error} = \frac{d_{out} - d_{in}}{2}\]
-Nó bị chặn bởi nửa độ bất đối xứng của đường truyền. Khi RTT càng tiến gần về sàn vật lý lý tưởng, thời gian xếp hàng ở router bằng 0 $\rightarrow$ độ bất đối xứng gần như triệt tiêu hoàn toàn.
+Nó bị chặn bởi nửa độ bất đối xứng của đường truyền. Khi RTT càng tiến gần về sàn vật lý lý tưởng, thời gian xếp hàng ở router bằng 0 → độ bất đối xứng gần như triệt tiêu hoàn toàn.
 
 ### Quy trình đo: Bắn 20Hz trong 5 giây (~100 mẫu)
 
@@ -250,7 +250,7 @@ LossRate = (SamplesSent > 0) ? clamp(1.0 - (float)Samples.Num() / SamplesSent, 0
 
 Chỉ áp dụng cho `SimulatedProxy`. Nhân vật của chính bạn không đi qua đây (nó dùng prediction).
 
-## Vấn đề
+## Vấn đề: gói tin tới không đều
 
 ```
 Server gui deu:      hop1 ---- hop2 ---- hop3 ---- hop4
@@ -406,7 +406,7 @@ GetProxyPlaybackRate()-> min(2.0, 1 + 0.35 * QueueNum)          // dieu toc kieu
 
 Còn gọi là **lag compensation**.
 
-## Vấn đề
+## Vấn đề: server phân xử muộn hơn lúc bạn bấm
 
 ```
 30.20s   ban bam. Tren man hinh ban: khuc go phu Lane 4,5,6. Ban nham Lane 5.
@@ -609,7 +609,7 @@ CLIENT   Now=132.481   Offset=+38ms   vs vanilla=+81ms
 | `Now` | Giờ server mà client đang tin |
 | `Offset` | Độ lệch giữa đồng hồ cục bộ và giờ server |
 | **`vs vanilla`** | **Con số quan trọng nhất.** Chênh lệch so với `GetServerWorldTimeSeconds()`. Phải xấp xỉ **one-way latency**. Nếu nó gần 0 thì netclock chưa hoạt động. |
-| **`[CHOT ...]`** / **`[dang do]`** | Trạng thái chốt: `[dang do 1.2s, 24 mau, RTT min 12ms]` $\rightarrow$ `[CHOT tu 100 mau, RTT min 11ms]`. |
+| **`[CHOT ...]`** / **`[dang do]`** | Trạng thái chốt: `[dang do 1.2s, 24 mau, RTT min 12ms]` → `[CHOT tu 100 mau, RTT min 11ms]`. |
 | `RTT min` | RTT nhỏ nhất bắt được — quyết định độ chính xác tối đa của Offset |
 | `RTTp95` | RTT phân vị 90% |
 | `Spread` | Biên độ dao động RTT — lớn nghĩa là mạng không ổn định |
@@ -653,9 +653,9 @@ Gated bằng CVar: `studentrush.NetLog 1`. Chỉ gồm 3 loại log chuẩn:
 | **Proxy trượt từ (0,0), nuốt cú nhảy đầu** | `ProxyEnqueueFromNetState` thoát sớm khi `HopIndex == 0` nên `ProxyFromCell` không bao giờ đọc từ NetState | `OnRepAsProxy`: nhánh `bFirstRep` lấy ô trực tiếp từ NetState, lùi `HopIndex - 1` để hop đầu vẫn qua hàng đợi mượt mà |
 | **Proxy quay đầu trước khi nhảy** | `SetLookDirection` chạy ngay ở `OnRep`, trong khi chuyển động bị hoãn bởi `ProxyDelay` | Dời việc đổi hướng vào đúng lúc hop bắt đầu phát trong `ProxyAdvancePlayback`, dùng `ProxyCurrentHop.Direction` |
 | **Nhảy lệch chéo trên ground** | `FStudentRushNetState` bị `FRepLayout` xé thành từng property độc lập, client nhận `Row` mới ghép với `Lane` cũ | Viết hàm `NetSerialize` tuỳ chỉnh, đóng gói toàn bộ struct thành một khối nguyên tử |
-| **Nước đi trùng lặp / False desync** | `PendingAckTimeout` bị siết quá mức xuống `RTTp95 × 3` (~0.6s), HOL blocking chạm ngưỡng $\rightarrow$ `FlushPendingMoves` xoá sạch dự đoán | Khôi phục sàn an toàn: `max(1.5s, RTTp95 × 6)` |
+| **Nước đi trùng lặp / False desync** | `PendingAckTimeout` bị siết quá mức xuống `RTTp95 × 3` (~0.6s), HOL blocking chạm ngưỡng → `FlushPendingMoves` xoá sạch dự đoán | Khôi phục sàn an toàn: `max(1.5s, RTTp95 × 6)` |
 | **Chết đuối oan trên ván trôi** | Server tự giải không ra chỗ ngồi (do timestamp bị siết) thì vứt bỏ `DestSeat` client khai | Duyệt và chấp nhận trong phạm vi dung sai 1 tile thay vì vứt bỏ |
-| **Giật 1 ô ở Standalone** | `UStudentRushGA_Move` để `InstancedPerActor` $\rightarrow$ activation bị từ chối đọc nhầm `bStartedMove` của activation khác rồi gọi `FinishJumpNow()`, cắt đứt cú nhảy đang chạy | Đổi sang `InstancedPerExecution` |
+| **Giật 1 ô ở Standalone** | `UStudentRushGA_Move` để `InstancedPerActor` → activation bị từ chối đọc nhầm `bStartedMove` của activation khác rồi gọi `FinishJumpNow()`, cắt đứt cú nhảy đang chạy | Đổi sang `InstancedPerExecution` |
 
 ---
 

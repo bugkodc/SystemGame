@@ -75,8 +75,8 @@ Server thay đổi giá trị của một biến, Engine sẽ tự động gửi
 
 ### 2. Lệnh gọi từ xa (RPC - Remote Procedure Call) — "Gửi tin nhắn trực tiếp"
 Một máy ra lệnh để máy kia thực thi một hành động.
-* **Client $\rightarrow$ Server**: Người chơi báo *"Tôi muốn nhảy sang ô phía trước!"* (`Server_SubmitMovePayload`).
-* **Server $\rightarrow$ Client**: Trọng tài thông báo *"Hết giờ, trận đấu kết thúc!"* (`Client_OnGameOver`).
+* **Client → Server**: Người chơi báo *"Tôi muốn nhảy sang ô phía trước!"* (`Server_SubmitMovePayload`).
+* **Server → Client**: Trọng tài thông báo *"Hết giờ, trận đấu kết thúc!"* (`Client_OnGameOver`).
 
 ### 3 chế độ chạy khi chơi thử (Test):
 * **Standalone**: Chơi 1 mình offline (không có mạng).
@@ -97,8 +97,8 @@ Một máy ra lệnh để máy kia thực thi một hành động.
 
 ### Khái niệm "Nhảy trước — Duyệt sau" (Local Predicted)
 Khi bạn vuốt màn hình, nhân vật trên máy bạn sẽ **nhảy ngay tức khắc (0ms trễ)** cho cảm giác mượt mà, đồng thời gửi yêu cầu lên máy chủ. Máy chủ tua ngược thời gian để kiểm tra xem lúc bạn bấm thì ván trôi ở đâu:
-* Nếu hợp lệ $\rightarrow$ Server đồng ý.
-* Nếu trượt chân xuống nước $\rightarrow$ Server kéo bạn về và báo chết đuối.
+* Nếu hợp lệ → Server đồng ý.
+* Nếu trượt chân xuống nước → Server kéo bạn về và báo chết đuối.
 
 ---
 

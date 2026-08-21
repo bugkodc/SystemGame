@@ -23,7 +23,7 @@ Code: [StudentRushGameModeGas](../../Source/StudentRush/Public/Gameplay/StudentR
 2. [Vì sao làm thế này: tách Ruler khỏi GameMode](#vì-sao-tách-gamemode-và-ruler)
 3. [Cách nó hoạt động (4 Phase, Ready, Countdown, Winner)](#cách-nó-hoạt-động)
 4. [Dữ liệu người chơi](#dữ-liệu-người-chơi)
-5. [UI (Slate & ViewModel)](#ui)
+5. [UI: Slate và ViewModel](#ui-slate-và-viewmodel)
 6. [Bạn sẽ đụng vào đây khi](#bạn-sẽ-đụng-vào-đây-khi)
 7. [Luật không được phá](#luật-không-được-phá)
 8. [Khi hỏng thì tra ở đây (Troubleshooting)](#khi-hỏng-thì-tra-ở-đây)
@@ -131,10 +131,6 @@ stateDiagram-v2
     Ended --> [*]
 ```
 
-```
-WaitingToStart  -->  Countdown  -->  Playing  -->  Ended
-```
-
 | Phase | Ý nghĩa | Ai chuyển sang |
 |---|---|---|
 | `WaitingToStart` | Chờ mọi người bấm Ready | mặc định lúc vào map |
@@ -231,7 +227,7 @@ Cập nhật điểm: `NotifyReachedRow(Row)` được gọi khi người chơi 
 
 ---
 
-## UI
+## UI: Slate và ViewModel
 
 Tầng UI viết bằng **Slate thuần** (C++), không phải UMG Blueprint widget:
 

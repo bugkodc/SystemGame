@@ -42,28 +42,28 @@ Bạn **không cần** đọc `systems/` trừ khi muốn hiểu vì sao một k
 
 Vào thẳng trang của hệ thống đó. Mỗi trang có cấu trúc giống nhau:
 
-```
-Trang nay noi ve cai gi     <- 3 cau, doc la biet co dung trang khong
-Truoc khi doc               <- can biet gi truoc
-Hieu bang mot vi du         <- kich ban cu the, so that
-Vi sao lam the nay          <- van de -> giai phap
-Cach no hoat dong           <- chi tiet ky thuat
-Ban se dung vao day khi     <- muon lam X thi sua o dau
-Luat khong duoc pha         <- pha thi hong cai gi
-Khi hong thi tra o day      <- trieu chung -> nguyen nhan
-```
+| Mục | Nội dung |
+|---|---|
+| **Trang này nói về cái gì** | Ba câu. Đọc là biết mình có vào đúng trang không |
+| **Trước khi đọc** | Cần biết gì trước |
+| **Hiểu bằng một ví dụ** | Kịch bản cụ thể, số thật |
+| **Vì sao làm thế này** | Vấn đề → giải pháp |
+| **Cách nó hoạt động** | Chi tiết kỹ thuật |
+| **Bạn sẽ đụng vào đây khi** | Muốn làm X thì sửa ở đâu |
+| **Luật không được phá** | Phá thì hỏng cái gì |
+| **Khi hỏng thì tra ở đây** | Triệu chứng → nguyên nhân |
 
 ### Thứ tự đọc khuyến nghị cho các hệ thống (Từ nền tảng đến chi tiết)
 
-Đọc theo thứ tự từ 1 đến 10 dưới đây để xây dựng kiến thức theo từng lớp logic (Không gian $\rightarrow$ Vật cản $\rightarrow$ Di chuyển $\rightarrow$ Netcode $\rightarrow$ Trận đấu $\rightarrow$ Dữ liệu):
+Đọc theo thứ tự từ 1 đến 10 dưới đây để xây dựng kiến thức theo từng lớp logic (Không gian → Vật cản → Di chuyển → Netcode → Trận đấu → Dữ liệu):
 
 | # | Hệ thống | File tài liệu | Trọng tâm cốt lõi |
 |:---:|---|---|---|
 | **1** | **Bản đồ tổng thể** | [architecture.md](/systems/architecture/) | Toàn cảnh kiến trúc, phân biệt code đang dùng và code cũ |
 | **2** | **Bản đồ & Lưới** | [grid-map.md](/systems/grid-map/) | Không gian thế giới: Cell, Row, Lane, sinh map vô hạn từ Seed |
 | **3** | **Chướng ngại vật** | [obstacle.md](/systems/obstacle/) | Xe, ván trôi, Seat, hàm thuần theo thời gian, phân xử va chạm |
-| **4** | **Điều khiển & Input** | [input.md](/systems/input/) | Vuốt màn hình $\rightarrow$ Hàng đợi đệm $\rightarrow$ Kích hoạt Ability |
-| **5** | **Di chuyển & Netcode cơ bản** | [movement-net.md](/systems/movement-net/) | Gambetta 1 nước đi: Client dự đoán $\rightarrow$ Server duyệt $\rightarrow$ Hoà giải |
+| **4** | **Điều khiển & Input** | [input.md](/systems/input/) | Vuốt màn hình → Hàng đợi đệm → Kích hoạt Ability |
+| **5** | **Di chuyển & Netcode cơ bản** | [movement-net.md](/systems/movement-net/) | Gambetta 1 nước đi: Client dự đoán → Server duyệt → Hoà giải |
 | **6** | **Mạng chuyên sâu (3 cơ chế)** | [network.md](/systems/network/) | 3 bài toán & 3 vũ khí: Netclock, Jitter Buffer, Rewind |
 | **7** | **Vòng đời trận đấu & UI** | [match-flow.md](/systems/match-flow/) | 4 Phase, GameMode, GameState, PlayerState, Ruler, Slate HUD |
 | **8** | **Tường biên (Border)** | [border.md](/systems/border/) | Tường bò từ sau lên kẹp sàn, đồng bộ không tốn băng thông |
