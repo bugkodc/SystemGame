@@ -1,14 +1,17 @@
 /**
  * Make every rendered mermaid diagram pannable and zoomable.
  *
+ * Zoom is done by rewriting the SVG's `viewBox`, not by CSS `transform`.
+ * A transformed layer gets rasterised once and then scaled, so the diagram
+ * turns blurry the moment you zoom in; moving the viewBox re-renders the
+ * vectors at every step and stays sharp at any magnification.
+ *
  * astro-mermaid renders client-side into `<pre class="mermaid">`, so this waits
- * for the SVG to appear rather than running once at load. Diagrams stay usable
- * without this script: the SVG is already in the page, it just cannot be
- * dragged.
+ * for the SVG to appear rather than running once at load.
  */
 (() => {
-  const MIN_SCALE = 0.2;
-  const MAX_SCALE = 8;
+  const MIN_SPAN_RATIO = 0.05; // deepest zoom in: 5% of the original viewBox
+  const MAX_SPAN_RATIO = 6; // furthest zoom out
   const UPGRADED = 'data-mmd-zoom';
 
   function clamp(value, low, high) {
@@ -28,62 +31,108 @@
     return el;
   }
 
+  function readViewBox(svg) {
+    const raw = svg.getAttribute('viewBox');
+    if (raw) {
+      const [x, y, w, h] = raw.trim().split(/[\s,]+/).map(Number);
+      if ([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0) return { x, y, w, h };
+    }
+    // Mermaid always emits a viewBox, but fall back to the rendered box so a
+    // missing one degrades to "no zoom" instead of a blank frame.
+    const box = svg.getBBox?.();
+    if (box && box.width > 0) return { x: box.x, y: box.y, w: box.width, h: box.height };
+    return null;
+  }
+
   function upgrade(pre) {
     const svg = pre.querySelector('svg');
     if (!svg || pre.hasAttribute(UPGRADED)) return;
+
+    const base = readViewBox(svg);
+    if (!base) return; // try again on a later mutation
     pre.setAttribute(UPGRADED, '');
 
     const figure = document.createElement('div');
     figure.className = 'mmd-figure';
-
     const viewport = document.createElement('div');
     viewport.className = 'mmd-viewport';
 
-    const stage = document.createElement('div');
-    stage.className = 'mmd-stage';
-
     pre.parentNode.insertBefore(figure, pre);
-    stage.appendChild(svg);
-    viewport.appendChild(stage);
+    viewport.appendChild(svg);
     figure.appendChild(viewport);
     pre.remove();
 
-    let scale = 1;
-    let x = 0;
-    let y = 0;
+    // Let the SVG fill the frame and scale by viewBox alone. Mermaid's own
+    // width/height/max-width would otherwise fight the layout — and an inline
+    // `width="100%"` inside a shrink-to-fit parent collapses to nothing.
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+    svg.style.width = '100%';
+    svg.style.height = '100%';
+    svg.style.maxWidth = 'none';
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+    let origin = base;
+    const view = { ...base };
+    let lastWritten = null;
 
     const apply = () => {
-      stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+      lastWritten = `${view.x} ${view.y} ${view.w} ${view.h}`;
+      svg.setAttribute('viewBox', lastWritten);
     };
 
-    const fit = () => {
-      const box = svg.getBoundingClientRect();
-      const area = viewport.getBoundingClientRect();
-      if (!box.width || !area.width) return false;
-      // getBoundingClientRect already includes the current scale.
-      const natural = box.width / scale;
-      const naturalHeight = box.height / scale;
-      scale = clamp(Math.min(area.width / natural, area.height / naturalHeight, 1), MIN_SCALE, MAX_SCALE);
-      x = (area.width - natural * scale) / 2;
-      y = (area.height - naturalHeight * scale) / 2;
+    /*
+     * Mermaid finishes laying the diagram out *after* it inserts the <svg>, and
+     * rewrites the viewBox when it does. The MutationObserver fires on the
+     * insert, so whatever we captured then may be a placeholder. Any viewBox we
+     * did not write ourselves is therefore the real one — adopt it as the new
+     * origin before acting on user input.
+     */
+    const syncFromSvg = () => {
+      const current = svg.getAttribute('viewBox');
+      if (current === lastWritten) return;
+      const parsed = readViewBox(svg);
+      if (!parsed) return;
+      origin = parsed;
+      Object.assign(view, parsed);
+      lastWritten = current;
+    };
+
+    const reset = () => {
+      syncFromSvg();
+      Object.assign(view, origin);
       apply();
-      return true;
     };
 
-    // Layout is not always settled on the first frame — fonts and the SVG's own
-    // sizing land late. Retry briefly rather than leaving the diagram unfitted.
-    const fitWhenMeasurable = (attempts = 12) => {
-      if (fit() || attempts <= 0) return;
-      requestAnimationFrame(() => fitWhenMeasurable(attempts - 1));
+    /** Pixels in the viewport -> user units in the SVG. */
+    const unitsPerPixel = () => {
+      const area = viewport.getBoundingClientRect();
+      if (!area.width || !area.height) return null;
+      // preserveAspectRatio=meet: the smaller scale wins, so both axes share it.
+      const scale = Math.min(area.width / view.w, area.height / view.h);
+      return { perPixel: 1 / scale, area };
     };
 
-    const zoomBy = (factor, originX, originY) => {
-      const next = clamp(scale * factor, MIN_SCALE, MAX_SCALE);
-      if (next === scale) return;
-      // Keep the point under the cursor pinned while zooming.
-      x = originX - ((originX - x) * next) / scale;
-      y = originY - ((originY - y) * next) / scale;
-      scale = next;
+    const zoomBy = (factor, clientX, clientY) => {
+      syncFromSvg();
+      const metrics = unitsPerPixel();
+      if (!metrics) return;
+      const { area } = metrics;
+
+      const nextW = clamp(view.w * factor, origin.w * MIN_SPAN_RATIO, origin.w * MAX_SPAN_RATIO);
+      const nextH = view.h * (nextW / view.w);
+
+      // Keep the point under the cursor anchored.
+      const scale = Math.min(area.width / view.w, area.height / view.h);
+      const offsetX = (area.width - view.w * scale) / 2;
+      const offsetY = (area.height - view.h * scale) / 2;
+      const userX = view.x + (clientX - area.left - offsetX) / scale;
+      const userY = view.y + (clientY - area.top - offsetY) / scale;
+
+      view.x = userX - (userX - view.x) * (nextW / view.w);
+      view.y = userY - (userY - view.y) * (nextH / view.h);
+      view.w = nextW;
+      view.h = nextH;
       apply();
     };
 
@@ -91,8 +140,7 @@
       'wheel',
       (event) => {
         event.preventDefault();
-        const area = viewport.getBoundingClientRect();
-        zoomBy(event.deltaY < 0 ? 1.15 : 1 / 1.15, event.clientX - area.left, event.clientY - area.top);
+        zoomBy(event.deltaY < 0 ? 1 / 1.15 : 1.15, event.clientX, event.clientY);
       },
       { passive: false },
     );
@@ -102,17 +150,20 @@
     let lastY = 0;
 
     viewport.addEventListener('pointerdown', (event) => {
+      syncFromSvg();
       dragging = true;
       lastX = event.clientX;
       lastY = event.clientY;
       viewport.classList.add('is-panning');
-      viewport.setPointerCapture(event.pointerId);
+      viewport.setPointerCapture?.(event.pointerId);
     });
 
     viewport.addEventListener('pointermove', (event) => {
       if (!dragging) return;
-      x += event.clientX - lastX;
-      y += event.clientY - lastY;
+      const metrics = unitsPerPixel();
+      if (!metrics) return;
+      view.x -= (event.clientX - lastX) * metrics.perPixel;
+      view.y -= (event.clientY - lastY) * metrics.perPixel;
       lastX = event.clientX;
       lastY = event.clientY;
       apply();
@@ -125,19 +176,20 @@
     viewport.addEventListener('pointerup', endDrag);
     viewport.addEventListener('pointercancel', endDrag);
 
-    const controls = document.createElement('div');
-    controls.className = 'mmd-controls';
     const centre = () => {
       const area = viewport.getBoundingClientRect();
-      return [area.width / 2, area.height / 2];
+      return [area.left + area.width / 2, area.top + area.height / 2];
     };
+
+    const controls = document.createElement('div');
+    controls.className = 'mmd-controls';
     controls.append(
-      button('+', 'Phóng to', () => zoomBy(1.3, ...centre())),
-      button('−', 'Thu nhỏ', () => zoomBy(1 / 1.3, ...centre())),
-      button('⤢', 'Vừa khung', () => fitWhenMeasurable()),
+      button('+', 'Phóng to', () => zoomBy(1 / 1.3, ...centre())),
+      button('−', 'Thu nhỏ', () => zoomBy(1.3, ...centre())),
+      button('⤢', 'Vừa khung', reset),
       button('⛶', 'Toàn màn hình', () => {
         if (document.fullscreenElement === figure) document.exitFullscreen();
-        else figure.requestFullscreen?.().then(() => setTimeout(fitWhenMeasurable, 60));
+        else figure.requestFullscreen?.();
       }),
     );
     figure.appendChild(controls);
@@ -146,15 +198,6 @@
     hint.className = 'mmd-hint';
     hint.textContent = 'Kéo để di chuyển · lăn chuột để phóng to';
     figure.appendChild(hint);
-
-    // The SVG carries its own inline max-width from mermaid; drop it so the
-    // diagram can grow past the column width once zoomed.
-    svg.style.maxWidth = 'none';
-    fitWhenMeasurable();
-    window.addEventListener('resize', () => fitWhenMeasurable(3));
-    document.addEventListener('fullscreenchange', () => {
-      if (document.fullscreenElement === figure) setTimeout(fitWhenMeasurable, 60);
-    });
   }
 
   const sweep = () => document.querySelectorAll('pre.mermaid').forEach(upgrade);

@@ -100,12 +100,9 @@ flowchart TD
     E --> V["GridVisualizer<br/>dựng hình ảnh ô"]
 
     B --> P["4 · Mỗi người chơi kết nối<br/>PlayerControllerGas::BeginPlay"]
-    P --> P1["đăng ký vào GridSubsystem<br/><i>để server biết phải stream vùng nào</i>"]
-    P --> P2["tạo GridStreamComponent"]
-    P --> P3["gắn Enhanced Input"]
-    P --> P4["tạo AStudentRushHUD"]
+    P --> P1["• đăng ký vào GridSubsystem — để server biết stream vùng nào<br/>• tạo GridStreamComponent<br/>• gắn Enhanced Input<br/>• tạo AStudentRushHUD"]
 
-    P --> S["5 · Tất cả bấm Ready<br/>GameMode → Countdown → Playing"]
+    P1 --> S["5 · Tất cả bấm Ready<br/>GameMode → Countdown → Playing"]
     S --> W["BorderSubsystem::StartBorder()"]
 ```
 

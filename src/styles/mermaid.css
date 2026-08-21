@@ -19,7 +19,7 @@ pre.mermaid {
 /* The single most important rule here: never paint a stylesheet. */
 pre.mermaid style,
 .mermaid style,
-.mmd-stage style {
+.mmd-viewport style {
   display: none !important;
 }
 
@@ -34,9 +34,13 @@ pre.mermaid style,
   overflow: hidden;
 }
 
+/*
+ * Tall enough that a wide flowchart still fits at a readable scale before the
+ * reader has to zoom. Diagrams are fitted with preserveAspectRatio, so extra
+ * height directly buys legibility on wide graphs.
+ */
 .mmd-viewport {
-  overflow: hidden;
-  height: min(70vh, 520px);
+  height: min(78vh, 640px);
   cursor: grab;
   touch-action: none;
 }
@@ -45,16 +49,17 @@ pre.mermaid style,
   cursor: grabbing;
 }
 
-.mmd-stage {
-  transform-origin: 0 0;
-  will-change: transform;
-  display: inline-block;
-}
-
-.mmd-stage svg {
+/*
+ * Zoom happens by rewriting the SVG's viewBox, so the element itself just
+ * fills the frame. No `transform` and no `will-change` here on purpose: a
+ * composited layer is rasterised once and then scaled, which is exactly what
+ * made zoomed-in diagrams look blurry.
+ */
+.mmd-viewport svg {
   display: block;
+  width: 100%;
+  height: 100%;
   max-width: none !important;
-  height: auto;
 }
 
 .mmd-controls {
@@ -112,11 +117,4 @@ pre.mermaid style,
 
 .mmd-figure:fullscreen .mmd-viewport {
   height: 100vh;
-}
-
-/* Keyboard and reduced-motion users still get a plain scrollable diagram. */
-@media (prefers-reduced-motion: reduce) {
-  .mmd-stage {
-    transition: none !important;
-  }
 }
