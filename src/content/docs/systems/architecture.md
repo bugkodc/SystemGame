@@ -160,112 +160,75 @@ Sơ đồ dưới đây là bản phẳng, đọc nhanh. Muốn xem cùng kiến
 C4 — bối cảnh, container, component — và bấm thẳng từ sơ đồ sang trang của từng hệ
 thống, vào [Kiến trúc C4](/architecture/).
 
-Mũi tên đọc là **"gọi / phụ thuộc vào"**, đúng theo `GetSubsystem<>` trong source.
+Có **hai loại mũi tên**, và chúng chạy ngược chiều nhau:
+
+- **Nét liền = phụ thuộc.** A gọi `GetSubsystem<B>()` rồi gọi hàm của B. A cần B mới chạy được.
+- **Nét đứt = sự kiện.** A `Broadcast` một delegate, B tự đăng ký nhận. **A không biết B là ai.**
 
 ```mermaid
 graph TD
-    Net["NetSubsystem<br/>(đồng hồ chuẩn)"]
+    GameMode["GameModeGas<br/>(4 phase)"]
+    Ruler["RulerSubsystemGas<br/>(luật chế độ chơi)"]
+
     Grid["GridSubsystem<br/>(sinh map từ seed)"]
     Obs["ObstacleSubsystem<br/>(lập lịch + phân xử)"]
     Border["BorderSubsystem<br/>(tường biên)"]
     Diff["DifficultySubsystem<br/>(độ khó theo tiến độ)"]
-
-    GameMode["GameModeGas<br/>(4 phase)"]
-    Ruler["RulerSubsystemGas<br/>(luật chế độ chơi)"]
+    Deco["DecoratorSubsystem<br/>(theme, TypeId)"]
+    Net["NetSubsystem<br/>(đồng hồ chuẩn)"]
 
     Input["InputBufferSubsystem"]
     PC["PlayerControllerGas"]
     Move["GridMovementComponent<br/>(dự đoán / hoà giải)"]
     Landing["StudentRushResolveLanding()<br/>hàm phân xử sống chết"]
 
+    GameMode --> Ruler
     GameMode --> Grid
     GameMode --> Obs
     GameMode --> Border
-    GameMode --> Ruler
+    GameMode --> Deco
     GameMode --> Net
     Ruler --> Border
     Ruler --> Obs
 
-    Grid -->|OnRowsGenerated| Obs
     Grid -->|GetTrimRow| Border
     Obs --> Grid
     Obs --> Diff
+    Obs --> Deco
     Obs --> Net
     Border --> Diff
     Border --> Net
 
-    Input --> PC
+    PC --> Input
     PC --> Net
     PC --> Grid
     Move --> Grid
     Move --> Obs
     Move --> Net
-
     Move --> Landing
     Obs --> Landing
+
+    Grid -.->|OnRowsGenerated<br/>OnRowsTrimmed| Obs
+    Deco -.->|OnThemeChanged| Obs
+    Obs -.->|OnObstacleHitPlayer| GameMode
+    Border -.->|OnBorderCaughtPlayer| GameMode
 ```
 
-Ba điều dễ hiểu nhầm, đều đã đối chiếu với code:
+Bốn điều dễ hiểu nhầm, đều đã đối chiếu với code:
 
-- **`NetSubsystem` không nối tới `GridSubsystem`.** Việc sinh bản đồ là hàm thuần của
-  `(seed, row)` — không có tham số thời gian, nên nó không cần đồng hồ. Chỉ những hệ
-  thống *có* trục thời gian mới đọc `Now()`: Obstacle, Border, GridMovementComponent,
+- **`NetSubsystem` không nối tới `GridSubsystem`.** Sinh bản đồ là hàm thuần của
+  `(seed, row)` — không có tham số thời gian nên không cần đồng hồ. Chỉ những hệ thống
+  *có* trục thời gian mới đọc `Now()`: Obstacle, Border, GridMovementComponent,
   GA_GridMove, GameMode, GameState và các visualizer.
-- **Mũi tên đi từ `GameMode` xuống**, không phải từ Obstacle/Border ngược lên. Obstacle
-  và Border không biết GameMode tồn tại; GameMode mới là bên gọi chúng.
 - **`GridSubsystem` phụ thuộc `BorderSubsystem`**, không phải ngược lại — nó hỏi
   `GetTrimRow()` để biết cắt bỏ phần bản đồ nào phía sau.
-
-Cùng thông tin đó, xếp theo tầng. Mui ten van doc la "goi / phu thuoc vao".
-
-```
-TANG LUAT TRAN (chi server)
-+-----------------------------------------------------------------+
-| AStudentRushGameModeGas   4 phase, spawn Ruler, duyet nuoc di    |
-| UStudentRushRulerSubsystemGas + AStudentRushRulerGas_Endless     |
-+--+-----------+-----------+-----------+--------------------+------+
-   |           |           |           |                    |
-   v           v           v           v                    v
- Grid        Obstacle    Border      Decorator            Net
-
-TANG THE GIOI (chay giong nhau tren client va server)
-+------------------+     OnRowsGenerated     +---------------------+
-| GridSubsystem    |------------------------>| ObstacleSubsystem   |
-| sinh map tu seed |<------------------------| lap lich xe/van troi|
-+---------+--------+      hoi noi dung o     +--+-------+----------+
-          |                                     |       |
-          | GetTrimRow                          |       | Now()
-          v                                     v       v
-+---------+--------+                      +-----+---+ +-+--------------+
-| BorderSubsystem  |--------------------->| Difficulty| | NetSubsystem |
-| tuong bien       |        Now()         +---------+ | "may gio roi?" |
-+------------------+---------------------------------->+--------------+
-
-  Luu y: GridSubsystem KHONG doc Net. Sinh map la ham thuan cua
-  (seed, row) - khong co truc thoi gian nen khong can dong ho.
-
-TANG NGUOI CHOI
-+-------------------------------------+
-| UStudentRushInputBufferSubsystem    |   hang doi vuot, co han su dung
-+------------------+------------------+
-                   |
-                   v
-+------------------+------------------+
-| AStudentRushPlayerControllerGas     |-----> Net (dong bo dong ho)
-|   +-- GridStreamComponent           |-----> Grid (chunk seed)
-+------------------+------------------+
-                   |
-                   v
-+------------------+------------------+
-| ACharacterGas                       |
-|   +-- AbilitySystemComponent        |  GA_GridMove -> InputBuffer, Net
-|   +-- GridMovementComponent         |-----> Grid, Obstacle, Net
-+------------------+------------------+
-                   |
-                   v
-        StudentRushResolveLanding()      <-- ObstacleSubsystem cung goi
-        dung MOT ham phan xu song/chet       dung ham nay
-```
+- **Obstacle và Border báo cái chết lên GameMode bằng sự kiện, không bằng lời gọi.**
+  Chúng không hề `GetSubsystem<GameMode>`; GameMode mới là bên đăng ký
+  `OnObstacleHitPlayer` và `OnBorderCaughtPlayer` lúc `BeginPlay`. Vì thế hai mũi tên
+  này đi **ngược** chiều với các mũi tên phụ thuộc bên cạnh — và đó chính là điều làm
+  cho hai subsystem đó tái sử dụng được ở chế độ chơi khác.
+- **Vẽ thiếu nhánh nét đứt là lỗi hay gặp nhất.** Grep `GetSubsystem<` sẽ không thấy
+  chúng. Muốn tìm cho đủ thì phải grep cả `Broadcast` và `AddUObject`/`AddDynamic`.
 
 ### Server làm gì, client làm gì
 

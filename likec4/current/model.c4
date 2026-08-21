@@ -1,8 +1,13 @@
 // Mô hình C4 của StudentRush.
 //
-// MỌI quan hệ trong file này đã được đối chiếu với source: `GetSubsystem<>`,
-// delegate và lời gọi hàm trực tiếp trong Source/StudentRush/.
-// Mũi tên đọc là "gọi / phụ thuộc vào", không phải "gửi dữ liệu cho".
+// MỌI quan hệ trong file này đã được đối chiếu với source trong Source/StudentRush/.
+//
+// Có HAI cơ chế nối các hệ thống, và chúng chạy ngược chiều nhau:
+//   1. Phụ thuộc  — `GetSubsystem<>` rồi gọi hàm. A cần B mới chạy được.
+//   2. Sự kiện    — A `Broadcast` một delegate, B `AddUObject`/`AddDynamic`.
+//                   A không biết B là ai.
+// Bỏ sót cơ chế 2 là cách chắc chắn để vẽ thiếu mũi tên: ObstacleSubsystem
+// không hề `GetSubsystem<GameMode>`, nhưng vẫn báo cái chết lên GameMode.
 //
 // Chỉ mô tả nhánh GAS đang chạy. Legacy/, V2/, NetSimple/, StepLock/, Config/
 // cố tình không có mặt ở đây: chúng không nằm trong luồng game hiện tại.
@@ -287,7 +292,7 @@ model {
   // ------------------------------------------------- Bên trong thế giới
 
   studentRush.world.grid -> studentRush.world.wall 'GetTrimRow() để cắt bản đồ phía sau'
-  studentRush.world.grid -> studentRush.world.obstacle 'OnRowsGenerated'
+  studentRush.world.grid -> studentRush.world.obstacle 'sự kiện OnRowsGenerated / OnRowsTrimmed'
   studentRush.world.obstacle -> studentRush.world.grid 'Hỏi nội dung ô để đặt obstacle'
   studentRush.world.obstacle -> studentRush.world.difficulty 'Mật độ theo tiến độ'
   studentRush.world.obstacle -> studentRush.world.decorator 'TypeId canonical'
@@ -295,7 +300,13 @@ model {
   studentRush.world.obstacle -> studentRush.world.landing 'Phân xử ô đích'
   studentRush.world.wall -> studentRush.world.difficulty 'Tốc độ bò theo tiến độ'
   studentRush.world.wall -> studentRush.world.net 'Now()'
+  studentRush.world.decorator -> studentRush.world.obstacle 'sự kiện OnThemeChanged'
   studentRush.world.decorator -> studentRush.dataLayer.playerData 'Đọc skin đang chọn'
+
+  // Thế giới báo NGƯỢC lên luật trận bằng sự kiện. Hai subsystem này không
+  // `GetSubsystem<GameMode>` bao giờ — chúng chỉ Broadcast, GameMode tự đăng ký.
+  studentRush.world.obstacle -> studentRush.match.gameMode 'sự kiện OnObstacleHitPlayer — người chơi trúng obstacle'
+  studentRush.world.wall -> studentRush.match.gameMode 'sự kiện OnBorderCaughtPlayer — tường bắt kịp người chơi'
 
   // ------------------------------------------------- Đường đi của một nước đi
 
@@ -317,6 +328,8 @@ model {
 
   studentRush.presentation.gridVisualizer -> studentRush.world.grid 'Nội dung ô'
   studentRush.presentation.gridVisualizer -> studentRush.world.decorator 'TypeId → mesh và material'
+  studentRush.world.decorator -> studentRush.presentation.gridVisualizer 'sự kiện OnThemeChanged — dựng lại khi đổi theme'
+  studentRush.match.gameState -> studentRush.presentation.hud 'sự kiện OnMatchPhaseChanged'
   studentRush.presentation.obstacleVisualizer -> studentRush.world.grid 'Vị trí hàng'
   studentRush.presentation.obstacleVisualizer -> studentRush.world.obstacle 'Lịch obstacle'
   studentRush.presentation.obstacleVisualizer -> studentRush.world.difficulty 'Tham số hiển thị'

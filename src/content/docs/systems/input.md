@@ -48,13 +48,8 @@ giây trước vẫn kích hoạt và nhân vật đi thừa bước.
 
 ### Một cú vuốt đi qua những đâu
 
-```mermaid
-graph LR
-    Touch["Cử chỉ Touch"] --> Resolver["SwipeResolver<br/>(Tính góc & hướng)"]
-    Resolver --> Buffer["InputBufferSubsystem<br/>(Hàng đợi TTL)"]
-    Buffer --> Pawn["Pawn (ACharacterGas)"]
-    Pawn --> GA["GA_GridMove<br/>(GameplayAbility)"]
-```
+Đây là cùng đường ống ở [sơ đồ bên dưới](#sơ-đồ), nhưng kể bằng số thật của một cú vuốt
+lên trên dài 95 pixel.
 
 ```
 1. Ngon tay cham man hinh
@@ -107,23 +102,19 @@ Nếu intent hết hạn trước khi hạ cánh ⇒ `ExpireInput` xoá nó và 
 
 ### Sơ đồ
 
-```
-AStudentRushPlayerControllerGas          <- IStudentRushInputProvider
-   |  Enhanced Input: IA_MoveKey, IA_Touch
-   |  theo doi cham: TouchStartScreenPosition, TouchStartTime
-   v
-FStudentRushSwipeResolver                <- toan thuan, khong dinh engine
-   v
-UStudentRushInputBufferSubsystem         <- ULocalPlayerSubsystem, co Tick
-   |  BufferArray : Map<InputType, danh sach Intent>
-   |  moi Intent co timer TTL rieng
-   |  ConsumeOrder : thu tu rut, theo ConsumePriority
-   v
-ResolveConsumer(PC) -> Pawn              <- IStudentRushInputConsumer
-   |  CanConsumeInput -> tu choi thi GIU LAI trong hang
-   |  ConsumeInput    -> tao payload + TryActivateAbility
-   v
-UStudentRushGA_GridMove
+```mermaid
+graph TD
+    PC["AStudentRushPlayerControllerGas<br/><i>IStudentRushInputProvider</i><br/>Enhanced Input: IA_MoveKey, IA_Touch<br/>theo dõi TouchStartScreenPosition, TouchStartTime"]
+    Resolver["FStudentRushSwipeResolver<br/><i>toán thuần, không dính engine</i>"]
+    Buffer["UStudentRushInputBufferSubsystem<br/><i>ULocalPlayerSubsystem, có Tick</i><br/>BufferArray: Map&lt;InputType, Intent[]&gt;<br/>mỗi Intent một timer TTL riêng<br/>ConsumeOrder theo ConsumePriority"]
+    Pawn["ResolveConsumer(PC) → Pawn<br/><i>IStudentRushInputConsumer</i>"]
+    GA["UStudentRushGA_GridMove"]
+
+    PC --> Resolver
+    Resolver --> Buffer
+    Buffer --> Pawn
+    Pawn -->|"ConsumeInput: tạo payload<br/>+ TryActivateAbility"| GA
+    Pawn -.->|"CanConsumeInput từ chối<br/>⇒ GIỮ LẠI trong hàng"| Buffer
 ```
 
 > **Chú ý loại subsystem**: `ULocalPlayerSubsystem` nghĩa là **mỗi người chơi cục bộ có một buffer

@@ -85,15 +85,6 @@ Hai giải pháp riêng của dự án cho chuyện này:
 
 Cùng một máy có vai trò **khác nhau** với các nhân vật khác nhau. Đây là chỗ người mới hay rối.
 
-```mermaid
-graph TD
-    Authority["1. Authority (Server)"] -->|Chốt luật & Commit| Rep["Replicate NetState"]
-    Rep --> PredictingOwner["2. PredictingOwner (Máy người nhảy)"]
-    Rep --> SimulatedProxy["3. SimulatedProxy (Máy người xem)"]
-    PredictingOwner -.->|Dự đoán trước & Hoà giải sau| PredictingOwner
-    SimulatedProxy -.->|Jitter Buffer & Phát lại trễ| SimulatedProxy
-```
-
 ```
    Ban va ban A cung choi. Ban A la host (listen server).
 
@@ -126,41 +117,24 @@ tính một lần, rẽ nhánh một lần. Trộn ba luồng này với nhau l�
 
 ### Toàn cảnh một nước đi
 
+Theo một nước đi có `MoveSeq = 7` đi hết vòng.
+
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Client as Local Client (PredictingOwner)
-    participant Server as Server Authority
+    participant Client as Client sở hữu (PredictingOwner)
+    participant Server as Server (Authority)
 
-    Client->>Client: 1. Dự đoán ô đích & Seat -> Nhảy ngay!
-    Client->>Server: 2. RPC: Server_SubmitMovePayload(CarrierTime, MoveSeq)
-    Server->>Server: 3. Tua ngược thế giới về CarrierTime -> Phân xử & Commit
-    Server-->>Client: 4. Replicate NetState (Watermark = MoveSeq)
-    Client->>Client: 5. OnRepAsOwner -> Xoá nước đã xong & Hoà giải
+    Note over Client: ConsumeInput<br/>MoveSeq = 7<br/>CarrierTime = giờ server hiện tại<br/>tự giải: ô đích + Seat đích
+    Client->>Server: Server_SubmitMovePayload(CarrierTime, MoveSeq)
+    Note over Server: xếp vào hàng IncomingPayloads
+    Note over Client: TryActivateAbility (LocalPredicted)<br/>PushPendingMove(7, ...)<br/>StartJumpMove() — NHẢY NGAY
+    Note over Server: TakeMovePayload (lấy cái cũ nhất)<br/>CanServerAcceptMoveAt?<br/>tua thế giới về CarrierTime<br/>giải ô đích + Seat<br/>đối chiếu với thứ client khai
+    Server->>Server: ServerCommitMove → ghi NetState
+    Server-->>Client: ForceNetUpdate → replicate NetState (Watermark = 7)
+    Note over Client: OnRep_NetState → OnRepAsOwner<br/>watermark xoá nước đã xong<br/>phát lại nước còn chờ<br/>ApplyReconciledState
 ```
 
-```
- CLIENT (chu nhan vat)                    SERVER
- -------------------------------------------------------------------
- ConsumeInput
-   MoveSeq = 7
-   CarrierTime = gio server hien tai
-   tu giai: o dich + Seat dich
-   Server_SubmitMovePayload  ------------>  xep vao hang IncomingPayloads
-   TryActivateAbility (LocalPredicted) -->  ActivateAbility nhanh Authority
-   ActivateAbility nhanh client               TakeMovePayload  (lay cai cu nhat)
-     PushPendingMove(7, ...)                  CanServerAcceptMoveAt?
-     StartJumpMove(...)   NHAY NGAY           tua the gioi ve CarrierTime
-                                              giai o dich + Seat
-                                              doi chieu voi thu client khai
-                                              ServerCommitMove -> ghi NetState
-                                    <-------  ForceNetUpdate
- OnRep_NetState
-   OnRepAsOwner
-     watermark -> xoa nuoc da xong
-     phat lai nuoc con cho
-     ApplyReconciledState
-```
 
 ### `FStudentRushNetState` — gói dữ liệu duy nhất
 
