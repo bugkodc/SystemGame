@@ -1,0 +1,321 @@
+# Bản đồ hệ thống
+
+Owner: — · Kiểm chứng lần cuối: 2026-08-19
+
+## Trang này nói về cái gì
+
+Dự án có những hệ thống nào, chúng nằm ở đâu trong thư mục, ai nói chuyện với ai, và — quan trọng
+nhất cho người mới — **file nào còn dùng, file nào đã bỏ**. Repo này có 4 thế hệ code nằm cạnh
+nhau; đọc nhầm nhánh là mất một ngày.
+
+## Trước khi đọc
+
+- [Game này là gì](../00-game-la-gi.md)
+- [Từ điển](../GLOSSARY.md)
+- Nếu chưa quen Unreal: [Unreal primer](../guides/unreal-primer.md)
+
+## Mục lục
+
+1. [Phân biệt Code đang sử dụng và Code cũ](#đọc-cái-này-trước-tiên-phân-biệt-code-đang-sử-dụng-và-code-cũ)
+2. [Ví dụ: một trận đấu khởi động](#hiểu-bằng-một-ví-dụ-một-trận-đấu-khởi-động)
+3. [Sơ đồ hệ thống tổng thể](#sơ-đồ-hệ-thống-tổng-thể)
+4. [Các hệ thống cốt lõi](#các-hệ-thống-cốt-lõi)
+5. [Dữ liệu đi đâu: ba dòng chảy lớn](#dữ-liệu-đi-đâu-ba-dòng-chảy-lớn)
+6. [Luật không được phá](#luật-không-được-phá)
+7. [Khi hỏng thì tra ở đây (Troubleshooting)](#khi-hỏng-thì-tra-ở-đây)
+8. [Tra nhanh: thư mục nào làm gì](#tra-nhanh-thư-mục-nào-làm-gì)
+
+---
+
+## Đọc cái này trước tiên: Phân biệt Code đang sử dụng và Code cũ
+
+Nếu bạn chỉ đọc một mục trong trang này, đọc mục này.
+
+Dự án đã đi qua nhiều lần nâng cấp kiến trúc, và **code cũ (legacy) vẫn còn lưu lại trong repo**. Chúng biên dịch được,
+chúng nhìn hợp lý, nhưng **không còn được gọi hay sử dụng trong luồng game hiện tại**.
+
+### Code đang sử dụng — nhánh GAS
+
+```
+Source/StudentRush/
+   Core/                    (tru StudentRushCharacterV2, StudentRushPlayerController)
+   CharacterGas/
+   StudentRushAbilitySystem/
+   Input/
+   Net/
+   SaveSystem/
+   UI/
+   Gameplay/Grid/
+   Gameplay/Obstacle/
+   Gameplay/Border/
+   Gameplay/Decorator/
+   Gameplay/Core/
+   Gameplay/Ruler/
+   Gameplay/Match/
+   Gameplay/StudentRushGameModeGas.*
+   Gameplay/StudentRushGameStateGas.*
+```
+
+### Code cũ (Legacy) — không sửa, không tham khảo, không copy pattern
+
+| Thư mục / file | Nó từng là gì |
+|---|---|
+| `Legacy/` (toàn bộ) | Thế hệ 1. `AStrip`, `AVehicle`, `ARoadGenerator`, `AStandardCharacter`... Obstacle là Actor, map là Actor. |
+| `V2/` (toàn bộ) | Thế hệ 2, dựng trên `NetSimple` |
+| `NetSimple/` | Netcode đơn giản của thế hệ 2. Chỉ `V2/` dùng. |
+| `StepLock/` | Netcode **lockstep** tất định 30Hz + số học fixed-point. **Không phải netcode hiện tại.** Chỉ `Legacy/`, `V2/`, `Config/` dùng. |
+| `Config/` | `UStudentRushConfigSubsystem`, `UStudentRushGameConfigAsset`, `UStudentRushSettings`, `UStudentRushHazardDataAsset`. Hệ thống config cũ, không ai gọi ngoài chính nó. |
+| `Core/StudentRushCharacterV2.*` | Chỉ `Core/StudentRushPlayerController` cũ dùng |
+| `Core/StudentRushPlayerController.*` | **Khác** `StudentRushPlayerControllerGas`. Chỉ legacy dùng. |
+| `Gameplay/StudentRushObstacle.*`, `StudentRushStrip.*`, `StudentRushRulerSubsystem.*` | Bản không-GAS của các hệ thống cũ |
+
+> **Cạm bẫy hay gặp nhất**: có **hai** class tên gần giống nhau —
+> `AStudentRushPlayerController` (code cũ) và `AStudentRushPlayerControllerGas` (đang sử dụng).
+> Cứ thấy hậu tố `Gas` là bản đang dùng.
+
+---
+
+## Hiểu bằng một ví dụ: một trận đấu khởi động
+
+Theo dõi thứ tự này là hiểu được hệ thống nào phụ thuộc hệ thống nào.
+
+```
+1. Level Lv_Gas mo ra
+       |
+2. AStudentRushGameModeGas::InitGame
+       doc bang luat theo map, chon Ruler se dung
+       |
+3. AStudentRushGameModeGas::BeginPlay
+       |
+       +-- SpawnRuler()            tao AStudentRushRulerGas_Endless
+       |                           dang ky vao UStudentRushRulerSubsystemGas
+       |
+       +-- UStudentRushGridSubsystem::InitializeMap()
+                chon seed  ->  sinh cac hang dau tien
+                       |
+                       +-- ban tin OnRowsGenerated
+                              -> UStudentRushObstacleSubsystem lap lich obstacle
+                              -> AStudentRushGridVisualizer dung hinh anh o
+       |
+4. Moi nguoi choi ket noi
+       AStudentRushPlayerControllerGas::BeginPlay
+          dang ky vao GridSubsystem  (de server biet phai stream vung nao)
+          tao UStudentRushGridStreamComponent
+          gan Enhanced Input
+          tao AStudentRushHUD
+       |
+5. Tat ca bam Ready
+       GameMode -> Countdown -> Playing
+                                  |
+                                  +-- UStudentRushBorderSubsystem::StartBorder()
+```
+
+---
+
+## Vì sao kiến trúc lại thế này
+
+Ba ràng buộc quyết định gần như mọi thứ:
+
+**Ràng buộc 1 — mobile, băng thông hẹp.** Không thể replicate hàng chục obstacle và hàng trăm ô
+bản đồ.
+
+**Ràng buộc 2 — multiplayer server-authoritative.** Client không được tự quyết sống chết.
+
+**Ràng buộc 3 — phải bù trễ mạng.** Người chơi ping 200ms vẫn phải thấy nhân vật nhảy ngay, và
+không được chết oan.
+
+Ba ràng buộc này dẫn tới **một** ý tưởng trung tâm:
+
+> ### Thế giới là một hàm thuần của `(seed, thời gian)`
+>
+> Không phải một tập state được cập nhật mỗi frame.
+
+Hệ quả trực tiếp:
+
+| Vì thế giới là hàm... | ...nên |
+|---|---|
+| ...cho cùng seed thì mọi máy dựng ra cùng thế giới | Không cần replicate nội dung, chỉ cần seed |
+| ...hỏi ở thời điểm nào cũng được, kể cả quá khứ | Server tua ngược được để bù trễ mạng |
+| ...không có state để trôi lệch | Server và client tự nhiên đồng bộ |
+
+Chi tiết: [ADR-0004](../decisions/0004-obstacle-la-ham-thuan-cua-thoi-gian.md) và
+[ADR-0005](../decisions/0005-replicate-chunk-seed-thay-vi-o-luoi.md).
+
+---
+
+## Cách nó hoạt động
+
+### Sơ đồ hệ thống
+
+```mermaid
+graph TD
+    Net["NetSubsystem (Đồng hồ chuẩn)"] --> Grid["GridSubsystem (Sinh map)"]
+    Net --> Obs["ObstacleSubsystem (Lập lịch & Va chạm)"]
+    Net --> Border["BorderSubsystem (Tường biên)"]
+    
+    Grid -->|OnRowsGenerated| Obs
+    Obs -->|Va chạm| GameMode["GameModeGas + Ruler (Luật trận)"]
+    Border -->|Bắt kịp| GameMode
+    GameMode --> PlayerState["PlayerStateGas (Điểm & Thứ hạng)"]
+    
+    Input["InputBufferSubsystem"] --> PC["PlayerControllerGas"]
+    PC --> Pawn["Pawn (ACharacterGas)"]
+    Pawn --> MoveComp["GridMovementComponent (Dự đoán / Hoà giải)"]
+```
+
+```
+                        +---------------------------+
+                        |  UStudentRushNetSubsystem |
+                        |  "may gio roi?"           |   <-- MOI he thong doc gio o day
+                        +-------------+-------------+
+                                      |
+        +-----------------------------+-----------------------------+
+        |                             |                             |
++-------v---------+       +-----------v-----------+     +-----------v----------+
+| GridSubsystem   |       | ObstacleSubsystem     |     | BorderSubsystem      |
+| sinh ban do     |------>| lap lich obstacle     |     | tuong bien           |
+| tu chunk seed   | rows   | phan xu song/chet     |     | cat ban do phia sau  |
++-------+---------+ event +-----------+-----------+     +-----------+----------+
+        |                             |                             |
+        |                             | va cham                     | bat kip
+        |                             v                             v
+        |                   +---------+-----------------------------+------+
+        |                   |      AStudentRushGameModeGas                 |
+        |                   |      hoi Ruler: co loai nguoi nay khong?     |
+        |                   +---------------------+------------------------+
+        |                                         |
+        |                                         v
+        |                              AStudentRushPlayerStateGas
+        |                              (diem, con song, hang)
+        v
++-------+-----------------------------+
+| ACharacterGas                       |
+|   +-- GridMovementComponent         |  <-- du doan / hoa giai / noi suy
+|   +-- AbilitySystemComponent        |  <-- GA_Move / GA_Dash / GA_Teleport
++-------------------------------------+
+        ^
+        | input da qua hang doi
++-------+-----------------------------+
+| AStudentRushPlayerControllerGas     |
+|   +-- GridStreamComponent           |  <-- nhan chunk seed tu server
++-------------------------------------+
+        ^
++-------+-----------------------------+
+| UStudentRushInputBufferSubsystem    |
++-------------------------------------+
+```
+
+### Server làm gì, client làm gì
+
+| Việc | Server | Client |
+|---|---|---|
+| Sinh nội dung bản đồ | Sinh và giữ bản chính | **Sinh lại y hệt** từ chunk seed |
+| Lập lịch obstacle | Có | Có — cùng code, cùng seed |
+| Quyết định sống/chết | **Chỉ server** | Không |
+| Vị trí nhân vật của bạn | Chốt | Dự đoán trước, hoà giải sau |
+| Vị trí nhân vật người khác | Chốt | Nội suy có độ trễ |
+| Border | Chạy và gửi trạng thái | Tính lại từ trạng thái đó |
+
+### Thứ thật sự đi qua dây mạng
+
+Danh sách này **ngắn có chủ ý**. Nếu bạn định thêm gì vào đây, hãy dừng lại và đọc
+[ADR-0005](../decisions/0005-replicate-chunk-seed-thay-vi-o-luoi.md) trước.
+
+| Dữ liệu | Nằm ở đâu | Bao nhiêu |
+|---|---|---|
+| `FStudentRushChunkSeedEntry[]` | `UStudentRushGridStreamComponent` (mỗi PlayerController) | vài chục số nguyên |
+| `FStudentRushNetState` | `UStudentRushGridMovementComponent` (mỗi nhân vật) | một khối, khi có nước đi |
+| Trạng thái border, phase trận, theme | `AStudentRushGameStateGas` | khi đổi |
+| Điểm, còn sống, sẵn sàng | `AStudentRushPlayerStateGas` | khi đổi |
+| `SkinId` | `ACharacterGas` | khi đổi skin |
+| RPC nước đi + đồng bộ đồng hồ | `GridMovementComponent`, `PlayerControllerGas` | mỗi nước đi |
+
+**Không** có: nội dung ô lưới, vị trí obstacle, quỹ đạo ván trôi.
+
+---
+
+## Bạn sẽ đụng vào đây khi
+
+| Muốn làm gì | Bắt đầu từ đâu |
+|---|---|
+| Thêm loại obstacle | DataTable theme → [add-new-content.md](../guides/add-new-content.md) |
+| Thêm quỹ đạo obstacle | Kế thừa `UStudentRushObstacleMotionPattern` |
+| Thêm chế độ chơi | Kế thừa `AStudentRushRulerGas` → [match-flow.md](match-flow.md) |
+| Thêm nước đi mới | Kế thừa `UStudentRushGA_GridMove` + thêm `EStudentRushMoveKind` |
+| Đổi hình dạng lưới | Kế thừa `UStudentRushGridShapePattern` |
+| Thêm tool debug | `FStudentRushDevToolRegistry::Get().Register()` trong `FStudentRushEditorModule::StartupModule` |
+| Nối backend cho dữ liệu người chơi | Chỉ sửa `UStudentRushPlayerDataSubsystem` → [save-data.md](save-data.md) |
+
+---
+
+## Luật không được phá
+
+### 1. Chỉ một cửa để đọc giờ
+
+```cpp
+float Now = GetWorld()->GetSubsystem<UStudentRushNetSubsystem>()->Now();
+```
+
+**Đừng** gọi `GetServerWorldTimeSeconds()` hay `GetTimeSeconds()` trực tiếp.
+
+*Phá luật này thì sao?* Hệ thống của bạn chạy một đồng hồ, obstacle chạy đồng hồ khác. Trên client
+`Now()` đã được hiệu chỉnh và làm mượt, còn `GetServerWorldTimeSeconds()` thì nhảy bậc mỗi lần
+đồng bộ. Kết quả: hai hệ thống bất đồng về "bây giờ là mấy giờ", và bạn được một bug cực khó tìm.
+
+### 2. Chỉ một nơi quyết định sống chết
+
+```cpp
+FStudentRushLanding Landing = StudentRushResolveLanding(ObstacleQuery, Occupancy);
+```
+
+*Phá luật này thì sao?* Server và client sẽ có hai bộ luật va chạm. Chúng sẽ lệch nhau, và bạn sẽ
+thấy "chết oan" mà không tìm được nguyên nhân.
+
+### 3. Không replicate nội dung thế giới
+
+Thêm một `UPROPERTY(Replicated)` chứa mảng ô hay vị trí obstacle là phá kiến trúc.
+
+*Phá luật này thì sao?* Băng thông vỡ trên mobile, và bạn tạo ra **hai nguồn sự thật** cho cùng
+một thứ — bản replicate và bản tự sinh — chúng chắc chắn sẽ lệch nhau.
+
+### 4. Obstacle không được giữ state thay đổi theo frame
+
+*Phá luật này thì sao?* Mất khả năng tua ngược ⇒ mất bù trễ mạng ⇒ người chơi ping cao chết oan
+liên tục.
+
+### 5. Client không phân xử sống chết
+
+Client dự đoán để hiển thị. Server chốt.
+
+---
+
+## Khi hỏng thì tra ở đây
+
+| Triệu chứng | Nguyên nhân hay gặp | Đọc thêm |
+|---|---|---|
+| Client và server thấy bản đồ khác nhau | Hai máy có `GridSettings` khác nhau, hoặc chunk seed chưa tới | [grid-map.md](grid-map.md) |
+| Người chơi chết oan trên ván | Lịch obstacle chưa được tính tại mốc query | [obstacle.md](obstacle.md) |
+| Nhân vật giật về sau khi nhảy | Hoà giải ra ô khác dự đoán | [movement-net.md](movement-net.md) |
+| Nhân vật người khác giật/trôi | Vấn đề jitter buffer hoặc mất gói | [network.md](network.md) |
+| Trận không bao giờ kết thúc | Không có Ruler | [match-flow.md](match-flow.md) |
+| Sửa code xong không thấy đổi gì | Đang sửa nhầm file trong nhánh code cũ | Bảng ở đầu trang này |
+
+---
+
+## Tra nhanh: thư mục nào làm gì
+
+| Thư mục | Trách nhiệm | Trang chi tiết |
+|---|---|---|
+| `Core/` | GameInstance, PlayerController, PlayerState | [match-flow.md](match-flow.md) |
+| `CharacterGas/` | Pawn người chơi + di chuyển/đồng bộ mạng | [movement-net.md](movement-net.md) |
+| `Input/` | Vuốt → hàng đợi → ability | [input.md](input.md) |
+| `Net/` | Đồng hồ mạng, kiểu dữ liệu replicate, công tắc | [network.md](network.md) |
+| `Gameplay/Grid/` | Sinh bản đồ, streaming, hình ảnh ô | [grid-map.md](grid-map.md) |
+| `Gameplay/Obstacle/` | Lịch obstacle, toán, pool actor | [obstacle.md](obstacle.md) |
+| `Gameplay/Border/` | Tường biên | [border.md](border.md) |
+| `Gameplay/Decorator/` | Theme, skin | [theme-decorator.md](theme-decorator.md) |
+| `Gameplay/Core/` | Đường cong độ khó | [reference/settings.md](../reference/settings.md) |
+| `Gameplay/Ruler/` | Luật trận đấu | [match-flow.md](match-flow.md) |
+| `SaveSystem/` | Save có version + migration | [save-data.md](save-data.md) |
+| `UI/` | Slate HUD + ViewModel | [match-flow.md](match-flow.md) |
+| `../StudentRushEditor/` | Panel DevTools trong editor | [debugging.md](../guides/debugging.md) |
