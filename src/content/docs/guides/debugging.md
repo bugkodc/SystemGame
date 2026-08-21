@@ -127,12 +127,12 @@ server không tua đủ xa. Đây là **hành vi có chủ ý**, không phải b
 
 Đây là nguyên nhân tinh vi nhất:
 
-```
-band chua duoc EnsureEvaluated
-   -> danh sach obstacle RONG
-   -> query o (48,5) tra ve "khong co gi"
-   -> ket hop voi nen Blocked_Water
-   -> KET LUAN: chet duoi
+```mermaid
+flowchart TD
+    A["Band chưa được EnsureEvaluated"] --> B["Danh sách obstacle rỗng"]
+    B --> C["Query ô (48,5) trả về 'không có gì'"]
+    C --> D["Kết hợp với nền Blocked_Water"]
+    D --> E["Kết luận: chết đuối"]
 ```
 
 Band rỗng **trông giống hệt** sông trống. Rà lại: mọi đường query obstacle có đi qua
@@ -207,9 +207,7 @@ Hoặc `studentrush.Step` để bước từng bước qua thuật toán sinh ma
 
 Tìm trong log:
 
-```
-CheckMatchEnd: khong co Ruler — tran dau khong bao gio ket thuc duoc.
-```
+> `CheckMatchEnd`: không có Ruler — trận đấu không bao giờ kết thúc được.
 
 Mức Error. Kiểm tra `MapRulesDataTable` và `DefaultRulerClass` trên GameMode Blueprint.
 

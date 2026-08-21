@@ -98,13 +98,11 @@ Rồi nó **giải luôn nước đi**:
 **Bước b — đứng vào đó có sao không?**
 `StudentRushResolveLanding(obstacle, occupancy)`:
 
-```
-occupancy cua (48,5)      = Blocked_Water           (nen la nuoc)
-obstacle phu (48,5)       = Car 4803, Verdict = Carried
-                             |
-                             v
-ket qua: bCarried = true, khong chan, khong chet
-```
+| Nguồn tin | Giá trị ở ô `(48,5)` |
+|---|---|
+| Occupancy | `Blocked_Water` — nền là nước |
+| Obstacle phủ lên | `Car 4803`, `Verdict = Carried` |
+| **Kết quả** | `bCarried = true` — không chặn, không chết |
 
 > Chú ý cách hai thông tin được cộng lại: **nền** nói "đây là nước, chết đuối", **obstacle** nói
 > "có khúc gỗ, chở được". Kết quả cuối là "được chở". Đây là toàn bộ nội dung của
@@ -183,20 +181,12 @@ CanServerAcceptMoveAt(30.20)?
 Đây là phần thú vị nhất. Server đang ở giây 30.29, nhưng bạn bấm lúc 30.20. Trong 90ms đó **khúc
 gỗ đã trôi**. Nếu server phân xử ở 30.29 thì bạn có thể chết oan.
 
-```
-GetRewindBudget()
-   = clamp(ping/2 + 0.15, 0.25, 0.60)
-   = clamp(0.160/2 + 0.15, 0.25, 0.60)
-   = clamp(0.23, 0.25, 0.60)
-   = 0.25                                   <- san 0.25s vi kenh Reliable phai cho gui lai
-
-QueueWait  = 30.29 - 30.29 = 0.00           <- payload khong phai nam cho
-Budget     = 0.25 + 0.00 = 0.25
-
-RewindTime = max(30.20, 30.29 - 0.25)
-           = max(30.20, 30.04)
-           = 30.20                          <- tua ve DUNG moc ban bam
-```
+| Bước | Phép tính | Kết quả |
+|---|---|---|
+| `GetRewindBudget()` | `clamp(ping/2 + 0.15, 0.25, 0.60)`<br/>= `clamp(0.160/2 + 0.15, 0.25, 0.60)`<br/>= `clamp(0.23, 0.25, 0.60)` | **`0.25`** — sàn 0.25s, vì kênh Reliable phải chờ gửi lại |
+| `QueueWait` | `30.29 − 30.29` | `0.00` — payload không phải nằm chờ |
+| `Budget` | `0.25 + 0.00` | `0.25` |
+| `RewindTime` | `max(30.20, 30.29 − 0.25)`<br/>= `max(30.20, 30.04)` | **`30.20`** — tua về **đúng** mốc bạn bấm |
 
 > **Vì sao có trần 0.60s?** Vì đây cũng chính là **cửa sổ gian lận**. Client khai mốc càng xa quá
 > khứ thì càng có lợi. Trần chặn điều đó lại. Khi bị chặn, log ghi `siet=1`.
@@ -231,18 +221,18 @@ Server tính độc lập, rồi **đối chiếu**:
 
 `ServerCommitMove(...)` ghi vào `NetState`:
 
-```
-StartRow/StartLane  = 47, 5              <- diem xuat phat
-StartSeat           = (khong co)
-HopStartTime        = 30.29              <- gio SERVER luc chot
-MoveKind            = Move
-Row/Lane            = 48, 5              <- diem den
-Seat                = (4803, 1)          <- cho se ngoi khi dap
-LastProcessedMoveSeq= 7                  <- WATERMARK
-bJumping            = true
-HopIndex            = ...+1
-RecentHops         += { hop moi }        <- giu 4 cai gan nhat
-```
+| Trường | Giá trị | Ý nghĩa |
+|---|---|---|
+| `StartRow` / `StartLane` | `47, 5` | Điểm xuất phát |
+| `StartSeat` | *(không có)* | — |
+| `HopStartTime` | `30.29` | Giờ **server** lúc chốt |
+| `MoveKind` | `Move` | — |
+| `Row` / `Lane` | `48, 5` | Điểm đến |
+| `Seat` | `(4803, 1)` | Chỗ sẽ ngồi khi đáp |
+| `LastProcessedMoveSeq` | `7` | **Watermark** |
+| `bJumping` | `true` | — |
+| `HopIndex` | `…+1` | — |
+| `RecentHops` | `+= { hop mới }` | Giữ 4 cái gần nhất |
 
 rồi gọi `ForceNetUpdate()` để đẩy đi ngay, không đợi nhịp replicate.
 
@@ -255,17 +245,10 @@ Server cũng **tự chạy cú nhảy trên bản mô phỏng của nó** (`Exec
 `NetState` tới nơi ⇒ `OnRep_NetState` ⇒ vì bạn là chủ nhân vật ⇒ `OnRepAsOwner`
 ([StudentRushGridMovementComponent.cpp:129](../../Source/StudentRush/Private/CharacterGas/StudentRushGridMovementComponent.cpp:129)):
 
-```
-Watermark = 7
-   -> xoa moi PendingMove co MoveSeq <= 7
-   -> PendingMoves = []   (rong)
-
-Cell = (48,5) tu NetState
-Seat = (4803, 1) tu NetState
-
-khong con nuoc nao trong hang -> khong phai replay gi ca
-ApplyReconciledState((48,5), (4803,1))
-```
+- `Watermark = 7` ⇒ xoá mọi `PendingMove` có `MoveSeq ≤ 7` ⇒ `PendingMoves = []` (rỗng)
+- `Cell = (48,5)` và `Seat = (4803, 1)`, cả hai lấy từ `NetState`
+- Không còn nước nào trong hàng ⇒ **không phải replay gì cả**
+- `ApplyReconciledState((48,5), (4803,1))`
 
 Vì bạn **vẫn đang bay** (mới 160ms trong tổng 350ms), hàm này chỉ cập nhật `PendingJumpSeat`,
 **không** dịch chuyển hình ảnh. Người chơi không thấy giật gì cả.
@@ -275,17 +258,16 @@ Vì bạn **vẫn đang bay** (mới 160ms trong tổng 350ms), hàm này chỉ 
 Giả sử ở 100ms bạn vuốt sang phải (`MoveSeq = 8`). Lúc gói tin của nước 7 về, hàng chờ còn
 `[{seq 8, Right, 30.30}]`. Client sẽ **phát lại** nước 8 lên trên kết quả server đã chốt:
 
-```
-bat dau tu Cell=(48,5), Seat=(4803,1)          <- su that tu server
+Bắt đầu từ `Cell = (48,5)`, `Seat = (4803,1)` — sự thật từ server. Rồi phát lại nước 8:
 
-phat lai nuoc 8:
-   dat dong ho ve 30.30 (moc client bam nuoc 8)
-   vi co Seat -> tinh lai o that: khuc go da troi, gio o (48,6)
-   di sang phai -> (48,7)
-   Seat moi     -> tinh lai
+| Bước | Việc |
+|---|---|
+| 1 | Đặt đồng hồ về `30.30` — mốc client bấm nước 8 |
+| 2 | Vì có `Seat` nên tính lại ô thật: khúc gỗ đã trôi, giờ ở `(48,6)` |
+| 3 | Đi sang phải ⇒ `(48,7)` |
+| 4 | `Seat` mới ⇒ tính lại |
 
-Cell cuoi = (48,7)
-```
+⇒ `Cell` cuối = **`(48,7)`**
 
 Đây chính là **reconciliation**: giữ nguyên sự thật từ server, rồi áp lại những nước server chưa
 kịp xử lý. Nếu kết quả khác dự đoán cũ, hình ảnh sẽ **trượt mượt** về chỗ đúng nhờ `RenderOffset`,
@@ -379,11 +361,11 @@ Client nhận `NetState` với watermark = 7 nhưng ô **vẫn là ô cũ** `(47
 
 Trên **máy của người bạn**, nhân vật của bạn là `SimulatedProxy`. Đường đi hoàn toàn khác:
 
-```
-NetState toi noi
-   -> OnRepAsProxy
-   -> ProxyEnqueueFromNetState()      : lay cac Hop moi tu RecentHops[] xep vao hang
-   -> phat lai tung Hop, dung DONG HO CUC BO
+```mermaid
+flowchart TD
+    A["NetState tới nơi"] --> B["OnRepAsProxy"]
+    B --> C["ProxyEnqueueFromNetState()<br/>lấy các Hop mới từ RecentHops[] xếp vào hàng"]
+    C --> D["Phát lại từng Hop, dùng <b>đồng hồ cục bộ</b>"]
 ```
 
 Ba điểm khác biệt đáng chú ý:

@@ -51,35 +51,43 @@ giây trước vẫn kích hoạt và nhân vật đi thừa bước.
 Đây là cùng đường ống ở [sơ đồ bên dưới](#sơ-đồ), nhưng kể bằng số thật của một cú vuốt
 lên trên dài 95 pixel.
 
-```
-1. Ngon tay cham man hinh
-      PlayerControllerGas ghi lai: viTriBatDau, thoiDiemBatDau
+**1. Ngón tay chạm màn hình**
 
-2. Ngon tay nhac len
-      delta = viTriKetThuc - viTriBatDau = (3, -95) pixel
+`PlayerControllerGas` ghi lại `viTriBatDau` và `thoiDiemBatDau`.
 
-3. FStudentRushSwipeResolver::ResolveSwipeDirection(delta, ...)
-      do dai 95 > SwipeMinDistance 40                    ✓
-      truc doc / truc ngang = 95/3 = 31.7 > 1.12         ✓
-      => Forward
+**2. Ngón tay nhấc lên**
 
-4. PushInputIntentRaw(Movement, huong, o hien tai, ...)
-      tao FStudentRushInputIntent
-      dat timer het han theo TimeToLive
-      ban su kien OnInputBuffered
+`delta = viTriKetThuc − viTriBatDau = (3, −95)` pixel.
 
-5. TryConsume()
-      hoi Pawn: CanConsumeInput(intent)?
-         phase Playing?      ✓
-         con song?           ✓
-         khong dang bay?     ✓   <- neu dang bay thi DUNG lai day, intent NAM CHO
-         ability san sang?   ✓
-      -> ConsumeInput(intent)
-      -> ban su kien OnInputFlushed
+**3. `FStudentRushSwipeResolver::ResolveSwipeDirection(delta, ...)`**
 
-6. Pawn tao payload + kich hoat ability
-      (xem walkthrough-mot-nuoc-di.md)
-```
+| Kiểm tra | Phép tính | Kết quả |
+|---|---|---|
+| Độ dài vượt `SwipeMinDistance = 40`? | 95 > 40 | ✓ |
+| Trục dọc trội hơn trục ngang ≥ 1.12 lần? | 95 / 3 = 31.7 | ✓ |
+
+⇒ **`Forward`**
+
+**4. `PushInputIntentRaw(Movement, hướng, ô hiện tại, ...)`**
+
+- Tạo `FStudentRushInputIntent`
+- Đặt timer hết hạn theo `TimeToLive`
+- Bắn sự kiện `OnInputBuffered`
+
+**5. `TryConsume()` — hỏi Pawn `CanConsumeInput(intent)`**
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Phase `Playing`? | ✓ |
+| Còn sống? | ✓ |
+| **Không** đang bay? | ✓ — nếu đang bay thì **dừng lại đây**, intent nằm chờ |
+| Ability sẵn sàng? | ✓ |
+
+⇒ `ConsumeInput(intent)`, rồi bắn sự kiện `OnInputFlushed`.
+
+**6. Pawn tạo payload và kích hoạt ability**
+
+Chi tiết ở [Theo dấu một nước đi](/guides/walkthrough-mot-nuoc-di/).
 
 ### Nếu bạn vuốt trong lúc đang bay
 
@@ -130,22 +138,11 @@ graph TD
 | `SwipeMinPrimaryAxisPixels` | 24 px | **Cứu** vuốt chéo ngắn: tổng độ dài chưa đủ 40 nhưng một trục đã rõ ràng |
 | `SwipeAxisDominanceRatio` | 1.12 | Vuốt chéo mơ hồ — trục chính phải trội hơn trục phụ 1.12 lần mới được chấp nhận |
 
-```
-Vi du 1:  delta = (3, -95)
-   do dai 95 >= 40                     -> qua nguong 1
-   95 / 3 = 31.7 >= 1.12               -> truc doc troi ro rang
-   => Forward
-
-Vi du 2:  delta = (30, -32)
-   do dai 43.8 >= 40                   -> qua nguong 1
-   32 / 30 = 1.07 < 1.12               -> KHONG du troi
-   => bi tu choi (vuot cheo mo ho)
-
-Vi du 3:  delta = (2, -28)
-   do dai 28 < 40                      -> khong qua nguong 1
-   nhung truc doc 28 >= 24             -> nguong 2 cuu lai
-   => Forward
-```
+| `delta` | Ngưỡng 1 — độ dài ≥ 40 | Ngưỡng 2 — trục dọc trội ≥ 1.12 lần | Kết quả |
+|---|---|---|---|
+| `(3, −95)` | 95 ≥ 40 ✓ | 95 / 3 = 31.7 ✓ trội rõ ràng | **`Forward`** |
+| `(30, −32)` | 43.8 ≥ 40 ✓ | 32 / 30 = 1.07 ✗ **không đủ trội** | **Bị từ chối** — vuốt chéo mơ hồ |
+| `(2, −28)` | 28 < 40 ✗ | — nhưng trục dọc 28 ≥ 24, **ngưỡng 2 cứu lại** | **`Forward`** |
 
 ### Tap
 

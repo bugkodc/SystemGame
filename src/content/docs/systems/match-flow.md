@@ -35,60 +35,59 @@ Code: [StudentRushGameModeGas](../../Source/StudentRush/Public/Gameplay/StudentR
 
 Bạn và một người bạn vào map. Đây là toàn bộ chuỗi sự kiện:
 
+**1. Cả hai vào map**
+
+- `MatchPhase = WaitingToStart`
+- Màn hình hiện `SStudentRushStartScreen` với nút Start
+- Input **di chuyển** bị chặn — chỉ nhận ở phase `Playing`
+
+**2. Bạn bấm Start**
+
 ```
-1. Ca hai vao map
-      MatchPhase = WaitingToStart
-      Man hinh hien SStudentRushStartScreen voi nut Start
-      Input DI CHUYEN bi chan (chi nhan o phase Playing)
-
-2. Ban bam Start
-      RequestStartMatch() -> Server_RequestStartMatch (RPC)
-      -> GameMode::NotifyPlayerReady(ban)
-      -> PlayerState.bIsReady = true (replicate, UI cap nhat "1/2 san sang")
-      -> GameMode::TryStartCountdown()
-             dem: 2 nguoi choi, 1 san sang
-             1 != 2  ->  CHUA bat dau
-
-3. Ban cua ban bam Start
-      -> TryStartCountdown(): 2 san sang / 2 nguoi  ->  BAT DAU
-
-4. StartCountdown()
-      Duration = Ruler->GetCountdownSeconds()   = 3.0
-      GameState.CountdownEndServerTime = Now() + 3.0
-      MatchPhase = Countdown       (replicate -> UI doi sang man dem nguoc)
-      hen timer 3 giay
-
-5. Timer no -> StartPlaying()
-      MatchPhase = Playing
-      Ruler->OnMatchStart()
-            -> ObstacleSubsystem::ResumeSimulation()
-            -> BorderSubsystem::StartBorder()
-      Input bat dau duoc nhan
-
-6. Ban cua ban dam vao xe
-      ObstacleSubsystem ban OnObstacleHitPlayer
-      -> GameMode::HandleObstacleHitPlayer
-      -> Ruler->ShouldEliminateOnObstacleHit(...)?  co
-      -> Ruler->EliminatePlayer(banCuaBan, Obstacle)
-             PlayerState.bIsAlive = false
-             PlayerState.DeathReason = Obstacle
-             PlayerState.FinishPlacement = so nguoi con song luc do
-             huy moi ability
-             tat input cua ho
-             Client_OnGameOver() -> may ho hien man ket qua
-      -> GameMode::CheckMatchEnd()
-
-7. CheckMatchEnd()
-      Ruler->ShouldEndMatch()?
-            Endless, 2 nguoi choi -> het khi con <= 1 nguoi song
-            con 1 nguoi (ban) -> DUNG
-      Ruler->ResolveResults()   -> ban duoc danh dau la nguoi thang
-      MatchPhase = Ended
-      Ruler->OnMatchEnd()
-            -> ObstacleSubsystem::PauseSimulation()
-            -> BorderSubsystem::StopBorder()
-      OnGameOver.Broadcast()
+RequestStartMatch() → Server_RequestStartMatch (RPC)
+   → GameMode::NotifyPlayerReady(bạn)
+   → PlayerState.bIsReady = true   (replicate, UI cập nhật "1/2 sẵn sàng")
+   → GameMode::TryStartCountdown()
+        đếm: 2 người chơi, 1 sẵn sàng  →  1 ≠ 2  →  CHƯA bắt đầu
 ```
+
+**3. Bạn của bạn bấm Start**
+
+`TryStartCountdown()`: 2 sẵn sàng / 2 người → **bắt đầu**.
+
+**4. `StartCountdown()`**
+
+| Bước | Giá trị |
+|---|---|
+| `Duration = Ruler->GetCountdownSeconds()` | `3.0` |
+| `GameState.CountdownEndServerTime` | `Now() + 3.0` |
+| `MatchPhase` | `Countdown` — replicate, UI đổi sang màn đếm ngược |
+| Hẹn timer | 3 giây |
+
+**5. Timer nổ — `StartPlaying()`**
+
+- `MatchPhase = Playing`
+- `Ruler->OnMatchStart()` gọi `ObstacleSubsystem::ResumeSimulation()` và `BorderSubsystem::StartBorder()`
+- Input bắt đầu được nhận
+
+**6. Bạn của bạn đâm vào xe**
+
+```mermaid
+flowchart TD
+    A["ObstacleSubsystem bắn OnObstacleHitPlayer"] --> B["GameMode::HandleObstacleHitPlayer"]
+    B --> C{"Ruler→ShouldEliminateOnObstacleHit?"}
+    C -->|Có| D["Ruler→EliminatePlayer(bạn của bạn, Obstacle)"]
+    D --> E["bIsAlive = false<br/>DeathReason = Obstacle<br/>FinishPlacement = số người còn sống lúc đó<br/>huỷ mọi ability · tắt input của họ<br/>Client_OnGameOver() → máy họ hiện màn kết quả"]
+    E --> F["GameMode::CheckMatchEnd()"]
+```
+
+**7. `CheckMatchEnd()`**
+
+- `Ruler->ShouldEndMatch()`? Endless với 2 người chơi ⇒ hết khi còn ≤ 1 người sống. Còn 1 người (bạn) ⇒ **dừng**.
+- `Ruler->ResolveResults()` ⇒ bạn được đánh dấu là người thắng
+- `MatchPhase = Ended`
+- `Ruler->OnMatchEnd()` gọi `ObstacleSubsystem::PauseSimulation()` và `BorderSubsystem::StopBorder()`
+- `OnGameOver.Broadcast()`
 
 > **Chi tiết dễ bỏ sót ở bước 6**: trận **không** dừng ngay khi có người chết. Người chết bị *loại*,
 > trận chạy tiếp. Chính việc bị loại (đặt `bIsAlive = false`) là thứ khiến hệ thống obstacle ngừng
@@ -160,15 +159,12 @@ if (TotalPlayers > 0 && ReadyPlayers == TotalPlayers) StartCountdown();
 
 `AStudentRushRulerGas_Endless::ShouldEndMatch()`:
 
-```
-TotalPlayers = so nguoi luc tran bat dau
+`TotalPlayers` là số người lúc trận bắt đầu.
 
-neu TotalPlayers < 2  (choi mot minh):
-      het tran khi KHONG CON AI song
-
-nguoc lai (nhieu nguoi):
-      het tran khi con <= 1 nguoi song
-```
+| Trường hợp | Điều kiện kết thúc |
+|---|---|
+| `TotalPlayers < 2` — chơi một mình | Hết trận khi **không còn ai sống** |
+| Nhiều người | Hết trận khi còn **≤ 1 người sống** |
 
 `ResolveResults()` duyệt `PlayerArray`, ai còn sống thì `SetWinner()` và nhận `Client_OnGameOver()`.
 
@@ -191,14 +187,15 @@ Tham số chỉnh trong Blueprint: `DisplayName`, `MinPlayersToStart`, `Countdow
 
 ### Ruler được chọn thế nào
 
-```
-GameMode::InitGame
-   doc MapRulesDataTable, tim dong co MapLevel khop voi map hien tai
-   -> co khop:    dung RulerClass cua dong do
-   -> khong khop: dung DefaultRulerClass tren GameMode
-GameMode::BeginPlay -> SpawnRuler() -> FinishRulerSetup()
-   Ruler->SetAsActiveRuler()   dang ky vao UStudentRushRulerSubsystemGas
-   Ruler->InitializeRuler()
+```mermaid
+flowchart TD
+    A["GameMode::InitGame<br/>đọc MapRulesDataTable, tìm dòng có MapLevel<br/>khớp với map hiện tại"] --> B{"Có dòng khớp?"}
+    B -->|Có| C["Dùng RulerClass của dòng đó"]
+    B -->|Không| D["Dùng DefaultRulerClass trên GameMode"]
+    C --> E["GameMode::BeginPlay → SpawnRuler() → FinishRulerSetup()"]
+    D --> E
+    E --> F["Ruler→SetAsActiveRuler()<br/>đăng ký vào UStudentRushRulerSubsystemGas"]
+    F --> G["Ruler→InitializeRuler()"]
 ```
 
 Lấy Ruler ở nơi khác:
@@ -231,18 +228,15 @@ Cập nhật điểm: `NotifyReachedRow(Row)` được gọi khi người chơi 
 
 Tầng UI viết bằng **Slate thuần** (C++), không phải UMG Blueprint widget:
 
-```
-AStudentRushHUD::BeginPlay
-   -> tao UStudentRushScreenHost   (UUserWidget, nhung tu dung cay Slate)
-        |
-        +-- UStudentRushMatchViewModel     <- doc GameState + PlayerState
-        |                                     lang nghe delegate
-        |
-        +-- theo phase, dung mot trong:
-              SStudentRushStartScreen       (WaitingToStart)
-              SStudentRushCountdownScreen   (Countdown)
-              SStudentRushInGameHUD         (Playing)
-              SStudentRushResultScreen      (Ended)
+```mermaid
+flowchart TD
+    A["AStudentRushHUD::BeginPlay"] --> B["UStudentRushScreenHost<br/><i>UUserWidget, nhưng tự dựng cây Slate</i>"]
+    B --> V["UStudentRushMatchViewModel<br/>đọc GameState + PlayerState<br/>lắng nghe delegate"]
+    B --> S{"Theo phase,<br/>dựng một trong:"}
+    S --> S1["SStudentRushStartScreen<br/><i>WaitingToStart</i>"]
+    S --> S2["SStudentRushCountdownScreen<br/><i>Countdown</i>"]
+    S --> S3["SStudentRushInGameHUD<br/><i>Playing</i>"]
+    S --> S4["SStudentRushResultScreen<br/><i>Ended</i>"]
 ```
 
 **ViewModel là ranh giới.** Widget không đọc thẳng GameState/PlayerState — nó hỏi ViewModel:

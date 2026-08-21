@@ -170,20 +170,24 @@ Tường cũng là mốc để game **xoá bỏ phần bản đồ phía sau**, 
 
 ## Một trận diễn ra thế nào
 
+Trận đấu đi qua bốn giai đoạn, gọi là **phase**:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> WaitingToStart
+    WaitingToStart --> Countdown : tất cả người chơi bấm Start
+    Countdown --> Playing : hết 3 giây đếm ngược
+    Playing --> Ended : chỉ còn ≤ 1 người sống
+    Ended --> [*]
 ```
-1. WaitingToStart   Moi nguoi vao map, bam nut Start
-                    Chi khi TAT CA nguoi choi da bam thi moi sang buoc sau
 
-2. Countdown        Dem nguoc 3 giay
-                    Man hinh hien 3 - 2 - 1
-
-3. Playing          Input duoc nhan, obstacle chay, tuong bien bat dau bo
-                    Nguoi choi chet thi bi LOAI, nhung tran VAN CHAY TIEP
-
-4. Ended            Choi mot minh:   het khi ban chet
-                    Choi nhieu nguoi: het khi chi con <= 1 nguoi song
-                    Nguoi con song duoc danh dau la nguoi thang
-```
+| Phase | Chuyện gì xảy ra |
+|---|---|
+| **1. WaitingToStart** | Mọi người vào map và bấm nút Start. Chỉ khi **tất cả** người chơi đã bấm thì mới sang bước sau. |
+| **2. Countdown** | Đếm ngược 3 giây, màn hình hiện 3 – 2 – 1. |
+| **3. Playing** | Input được nhận, obstacle chạy, tường biên bắt đầu bò. Người chơi chết thì bị **loại**, nhưng trận **vẫn chạy tiếp**. |
+| **4. Ended** | Chơi một mình: hết khi bạn chết. Chơi nhiều người: hết khi chỉ còn **≤ 1 người sống** — người còn sống được đánh dấu là người thắng. |
 
 Nguồn: [StudentRushRulerGas_Endless.cpp](../Source/StudentRush/Private/Gameplay/Ruler/Rulers/StudentRushRulerGas_Endless.cpp)
 
@@ -202,12 +206,8 @@ Kỷ lục cá nhân (`BestRow`) được lưu xuống máy người chơi.
 
 Người chơi xuất phát ở giữa lưới, toả ra hai bên:
 
-```
-Lane:   0   1   2   3   4   5   6   7   8   9
-                        P3  P1  P0  P2  P4
-                            ^^^^^^^
-                        giua luoi (Lane 5 khi co 10 Lane)
-```
+<!-- Sinh bằng: node scripts/diagrams/vi-tri-xuat-phat.mjs — sửa bộ sinh, đừng sửa tay SVG. -->
+<svg viewBox="0 0 622 160" role="img" aria-label="Vị trí xuất phát: người chơi thứ nhất ở Lane 5 giữa lưới, người thứ hai Lane 4, thứ ba Lane 6, thứ tư Lane 3, thứ năm Lane 7" style="width:100%;max-width:622px;height:auto;color:var(--sl-color-text)"><g fill="currentColor" font-family="system-ui,sans-serif" font-size="11" opacity="0.65" text-anchor="middle"><text x="48" y="24" text-anchor="end">Lane</text><text x="88" y="24">0</text><text x="142" y="24">1</text><text x="196" y="24">2</text><text x="250" y="24">3</text><text x="304" y="24">4</text><text x="358" y="24">5</text><text x="412" y="24">6</text><text x="466" y="24">7</text><text x="520" y="24">8</text><text x="574" y="24">9</text></g><rect x="62" y="34" width="52" height="52" rx="5" fill="#22c55e" opacity="0.14"/><rect x="62" y="34" width="52" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="116" y="34" width="52" height="52" rx="5" fill="#22c55e" opacity="0.14"/><rect x="116" y="34" width="52" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="170" y="34" width="52" height="52" rx="5" fill="#22c55e" opacity="0.14"/><rect x="170" y="34" width="52" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="224" y="34" width="52" height="52" rx="5" fill="#22c55e" opacity="0.14"/><rect x="224" y="34" width="52" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><circle cx="250" cy="60" r="16" fill="#93c5fd"/><circle cx="250" cy="60" r="16" fill="none" stroke="currentColor" stroke-width="2"/><text x="250" y="65" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#1f2937" text-anchor="middle">P3</text><rect x="278" y="34" width="52" height="52" rx="5" fill="#22c55e" opacity="0.14"/><rect x="278" y="34" width="52" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><circle cx="304" cy="60" r="16" fill="#93c5fd"/><circle cx="304" cy="60" r="16" fill="none" stroke="currentColor" stroke-width="2"/><text x="304" y="65" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#1f2937" text-anchor="middle">P1</text><rect x="332" y="34" width="52" height="52" rx="5" fill="#22c55e" opacity="0.3"/><rect x="332" y="34" width="52" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.7"/><circle cx="358" cy="60" r="16" fill="#f59e0b"/><circle cx="358" cy="60" r="16" fill="none" stroke="currentColor" stroke-width="2"/><text x="358" y="65" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#1f2937" text-anchor="middle">P0</text><rect x="386" y="34" width="52" height="52" rx="5" fill="#22c55e" opacity="0.14"/><rect x="386" y="34" width="52" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><circle cx="412" cy="60" r="16" fill="#93c5fd"/><circle cx="412" cy="60" r="16" fill="none" stroke="currentColor" stroke-width="2"/><text x="412" y="65" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#1f2937" text-anchor="middle">P2</text><rect x="440" y="34" width="52" height="52" rx="5" fill="#22c55e" opacity="0.14"/><rect x="440" y="34" width="52" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><circle cx="466" cy="60" r="16" fill="#93c5fd"/><circle cx="466" cy="60" r="16" fill="none" stroke="currentColor" stroke-width="2"/><text x="466" y="65" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#1f2937" text-anchor="middle">P4</text><rect x="494" y="34" width="52" height="52" rx="5" fill="#22c55e" opacity="0.14"/><rect x="494" y="34" width="52" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><rect x="548" y="34" width="52" height="52" rx="5" fill="#22c55e" opacity="0.14"/><rect x="548" y="34" width="52" height="52" rx="5" fill="none" stroke="currentColor" stroke-width="1" opacity="0.18"/><path d="M358 92 L358 106" stroke="currentColor" stroke-width="2" opacity="0.6"/><text x="358" y="122" fill="currentColor" font-family="system-ui,sans-serif" font-size="12" opacity="0.8" text-anchor="middle">giữa lưới — Lane 5 khi có 10 Lane</text><text x="62" y="152" fill="currentColor" font-family="system-ui,sans-serif" font-size="12" opacity="0.7">P0 vào trước nhất, rồi toả dần ra hai bên: trái, phải, trái, phải…</text></svg>
 
 Người thứ nhất ở giữa, người thứ hai lệch trái 1 ô, người thứ ba lệch phải 1 ô, và cứ thế.
 Nguồn: `AStudentRushGameModeGas::GetSpawnLaneForPlayer`.
@@ -236,9 +236,7 @@ sau dễ hiểu hơn nhiều.
 Trong game Unreal thông thường, mỗi chiếc xe là một Actor, tick mỗi frame, replicate vị trí qua
 mạng. Ở đây thì không. Xe là **một công thức toán**:
 
-```
-vi tri cua xe = f(seed cua vung ban do, so thu tu khe spawn, thoi diem t)
-```
+> **vị trí của xe = f( seed của vùng bản đồ, số thứ tự khe spawn, thời điểm `t` )**
 
 Muốn biết xe ở đâu lúc 10 giây trước? Thay `t` bằng giá trị đó. Không cần lưu lịch sử.
 

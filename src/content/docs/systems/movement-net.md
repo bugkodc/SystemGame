@@ -54,13 +54,13 @@ Bạn vuốt màn hình. Có hai lựa chọn tệ:
 
 ### Bước 2 — Giải pháp cổ điển (mô hình Gabriel Gambetta)
 
-```
-1. Client nhay NGAY, khong doi ai.        <- client-side prediction
-2. Client gui thao tac len server.
-3. Server phan xu, gui ket qua that ve.
-4. Neu ket qua khac du doan, client SUA LAI.  <- server reconciliation
-5. Nhan vat NGUOI KHAC thi noi suy, hoi tre mot chut cho muot.  <- entity interpolation
-```
+| # | Bước | Tên gọi |
+|---|---|---|
+| 1 | Client nhảy **ngay**, không đợi ai | client-side prediction |
+| 2 | Client gửi thao tác lên server | — |
+| 3 | Server phân xử, gửi kết quả thật về | — |
+| 4 | Nếu kết quả khác dự đoán, client **sửa lại** | server reconciliation |
+| 5 | Nhân vật **người khác** thì nội suy, hơi trễ một chút cho mượt | entity interpolation |
 
 ### Bước 3 — Chỗ StudentRush khó hơn game thường
 
@@ -85,21 +85,12 @@ Hai giải pháp riêng của dự án cho chuyện này:
 
 Cùng một máy có vai trò **khác nhau** với các nhân vật khác nhau. Đây là chỗ người mới hay rối.
 
-```
-   Ban va ban A cung choi. Ban A la host (listen server).
+Bạn và bạn A cùng chơi. **A là host** (listen server).
 
-   +---------------------------+     +---------------------------+
-   |    MAY CUA BAN            |     |    MAY CUA BAN A (host)   |
-   +---------------------------+     +---------------------------+
-   | nhan vat cua BAN:         |     | nhan vat cua BAN:         |
-   |    PredictingOwner        |     |    Authority              |
-   |    (du doan, nhay ngay)   |     |    (chot ket qua)         |
-   |                           |     |                           |
-   | nhan vat cua A:           |     | nhan vat cua A:           |
-   |    SimulatedProxy         |     |    Authority              |
-   |    (noi suy, hoi tre)     |     |    (chot, va cung la chu) |
-   +---------------------------+     +---------------------------+
-```
+| | Máy của bạn | Máy của A (host) |
+|---|---|---|
+| **Nhân vật của bạn** | `PredictingOwner`<br/>*dự đoán, nhảy ngay* | `Authority`<br/>*chốt kết quả* |
+| **Nhân vật của A** | `SimulatedProxy`<br/>*nội suy, hơi trễ* | `Authority`<br/>*chốt, và cũng là chủ* |
 
 | Vai trò | Ai | Làm gì |
 |---|---|---|
@@ -156,15 +147,11 @@ Mọi thứ về chuyển động của một nhân vật đi qua **một** bi�
 
 Nghe trừu tượng, nhưng hệ quả rất cụ thể:
 
-```
-Neu dung RPC su kien "nhan vat vua nhay":
-   Reliable   -> mat goi thi phai gui lai, ca chuoi sau bi ket, nhan vat dung hinh roi vot len
-   Unreliable -> mat goi thi MAT LUON cu nhay do, nhan vat dich chuyen tuc thoi
-
-Neu dung property replication (cach dang dung):
-   mat goi -> lan sau nhan gia tri MOI NHAT
-           -> it animation hon, nhung VI TRI KHONG BAO GIO SAI
-```
+| Cách làm | Mất gói thì sao |
+|---|---|
+| RPC sự kiện *"nhân vật vừa nhảy"*, **Reliable** | Phải gửi lại, cả chuỗi sau bị kẹt ⇒ nhân vật đứng hình rồi vọt lên |
+| RPC sự kiện, **Unreliable** | **Mất luôn** cú nhảy đó ⇒ nhân vật dịch chuyển tức thời |
+| **Property replication** — cách đang dùng | Lần sau nhận **giá trị mới nhất** ⇒ ít animation hơn, nhưng **vị trí không bao giờ sai** |
 
 Và struct được serialize **nguyên khối** (`NetSerialize` tự viết), nên không thể xảy ra chuyện
 client nhận `Row` mới mà `Lane` còn cũ. Chi tiết:
@@ -227,37 +214,38 @@ Chặn biên độ 1 ô là thứ giữ cho việc tin client không thành lỗ
 Khi `NetState` về, `OnRepAsOwner`
 ([StudentRushGridMovementComponent.cpp:129](../../Source/StudentRush/Private/CharacterGas/StudentRushGridMovementComponent.cpp:129)):
 
-```
-1. Watermark = NetState.LastProcessedMoveSeq
-      -> xoa moi nuoc trong hang cho co so <= watermark
-         (server da xu ly xong, khong can giu nua)
+**1. Lấy watermark**
 
-2. Bat dau tu SU THAT cua server: Cell va Seat trong NetState
+`Watermark = NetState.LastProcessedMoveSeq`. Xoá mọi nước trong hàng chờ có số **≤ watermark** — server đã xử lý xong, không cần giữ nữa.
 
-3. Phat lai tung nuoc con lai trong hang:
-      dat dong ho ve dung moc client bam nuoc do
-      neu dang co Seat -> tinh lai o that tu Seat
-      giai o dich va Seat moi
+**2. Bắt đầu từ sự thật của server**
 
-4. ApplyReconciledState(cell, seat)
-      dang bay  -> chi ghi PendingJumpSeat, KHONG doi hinh anh
-      dung yen  -> doi Seat, giu RenderOffset de hinh anh truot muot ve cho moi
-```
+`Cell` và `Seat` trong `NetState`.
+
+**3. Phát lại từng nước còn lại trong hàng**
+
+- Đặt đồng hồ về đúng mốc client bấm nước đó
+- Nếu đang có `Seat` thì tính lại ô thật từ `Seat`
+- Giải ô đích và `Seat` mới
+
+**4. `ApplyReconciledState(cell, seat)`**
+
+| Trạng thái | Xử lý |
+|---|---|
+| Đang bay | Chỉ ghi `PendingJumpSeat`, **không** đổi hình ảnh |
+| Đứng yên | Đổi `Seat`, giữ `RenderOffset` để hình ảnh trượt mượt về chỗ mới |
 
 Ví dụ cụ thể (bạn vuốt hai lần liên tiếp, server mới xử lý xong cú thứ nhất):
 
-```
-Hang cho truoc khi nhan:  [ nuoc 7, nuoc 8 ]
-NetState ve:              watermark = 7, Cell = (48,5), Seat = (4803, offset 1)
+Hàng chờ trước khi nhận: `[ nước 7, nước 8 ]`.
+`NetState` về: `watermark = 7`, `Cell = (48,5)`, `Seat = (4803, offset 1)`.
 
-Buoc 1: xoa nuoc 7        -> hang cho con [ nuoc 8 ]
-Buoc 2: bat dau tu (48,5), Seat (4803,1)
-Buoc 3: phat lai nuoc 8
-           dat dong ho ve moc bam nuoc 8
-           co Seat -> o that luc do: van da troi, o = (48,6)
-           nuoc 8 la "sang phai" -> (48,7)
-Buoc 4: ket qua cuoi = (48,7)
-```
+| Bước | Việc | Kết quả |
+|---|---|---|
+| **1** | Xoá nước 7 | Hàng chờ còn `[ nước 8 ]` |
+| **2** | Bắt đầu từ sự thật server | `(48,5)`, `Seat (4803,1)` |
+| **3** | Phát lại nước 8: đặt đồng hồ về mốc bấm nước 8, có `Seat` nên tính ô thật lúc đó — ván đã trôi, ô = `(48,6)`. Nước 8 là "sang phải" | `(48,7)` |
+| **4** | Kết quả cuối | **`(48,7)`** |
 
 > **`RenderOffset` là gì?** Nếu hoà giải ra ô khác dự đoán, nhân vật phải sang ô đúng — nhưng
 > *nhảy phịch* sang đó thì xấu. `RenderOffset` giữ lại độ lệch hình ảnh rồi cho nó tiêu tán dần,

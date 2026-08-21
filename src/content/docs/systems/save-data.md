@@ -35,29 +35,26 @@ EquippedSkinId = "Skin_Ninja"
 
 Phiên bản 1.1 bạn muốn thêm `TotalGamesPlayed`. Nếu **không** có hệ thống version:
 
-```
-Game 1.1 mo file save cu
-   -> khong tim thay TotalGamesPlayed
-   -> tuy cach xu ly ma:
-        - crash, hoac
-        - doc ra rac, hoac
-        - reset toan bo save
-   => nguoi choi mat 342 diem ky luc
-```
+Game 1.1 mở file save cũ, không tìm thấy `TotalGamesPlayed`. Tuỳ cách xử lý mà nó sẽ:
+
+- crash, hoặc
+- đọc ra rác, hoặc
+- reset toàn bộ save
+
+⇒ Người chơi **mất 342 điểm kỷ lục**.
 
 Với hệ thống version:
 
-```
-File save ghi: SaveVersion = 1
-Game 1.1 mong doi: version 2
+File save ghi `SaveVersion = 1`, game 1.1 mong đợi version 2 ⇒ chạy `UpgradeSaveData()`:
 
--> chay UpgradeSaveData()
-      case 1:
-         TotalGamesPlayed = 0        <- gan gia tri mac dinh hop ly
-         SetSaveVersion(2)
-         break
--> BestRow = 342 duoc giu nguyen
+```cpp
+case 1:
+    TotalGamesPlayed = 0;   // gán giá trị mặc định hợp lý
+    SetSaveVersion(2);
+    break;
 ```
+
+`BestRow = 342` được **giữ nguyên**.
 
 Toàn bộ hệ thống save của dự án tồn tại để làm đúng việc này một cách có kỷ luật.
 
@@ -68,17 +65,17 @@ Toàn bộ hệ thống save của dự án tồn tại để làm đúng việc
 Người chơi bấm thoát game đúng lúc file save đang được ghi. Điện thoại hết pin. Hệ điều hành kill
 app.
 
-```
-Neu chi co MOT file:
-   dang ghi de len file cu  ->  mat dien  ->  file HONG, mat het du lieu
+**Nếu chỉ có một file:** đang ghi đè lên file cũ → mất điện → file **hỏng**, mất hết dữ liệu.
 
-Neu co HAI file A va B:
-   file A: WriteCounter = 17   (ban cu)
-   file B: WriteCounter = 18   (ban moi nhat)
+**Nếu có hai file A và B:**
 
-   lan ghi toi -> ghi de len A (ban CU hon)
-   dang ghi A  -> mat dien  ->  A hong, nhung B van nguyen ven
-   lan mo game sau -> doc ca hai, lay ban co WriteCounter lon hon -> B
+```mermaid
+flowchart TD
+    S["file A: WriteCounter = 17 — bản cũ<br/>file B: WriteCounter = 18 — bản mới nhất"]
+    S --> W["Lần ghi tới: ghi đè lên A, bản <b>cũ hơn</b>"]
+    W --> X["Đang ghi A thì mất điện"]
+    X --> Y["A hỏng, nhưng <b>B vẫn nguyên vẹn</b>"]
+    Y --> Z["Lần mở game sau: đọc cả hai,<br/>lấy bản có WriteCounter lớn hơn → B"]
 ```
 
 Tên file do `BuildSlotName()` sinh — **nguồn duy nhất**, gộp tên gốc + hậu tố A/B + hậu tố PIE.

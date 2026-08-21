@@ -55,12 +55,12 @@ Theme_Forest:   index 0 = xe bo,   index 1 = khuc go, index 2 = xe ngua
 
 Trong khoảnh khắc chuyển theme, server đã đổi sang Forest còn client còn ở City:
 
-```
-Server noi:  "obstacle TypeId = 1"   nghia la khuc go (Carried)
-Client hieu: "obstacle TypeId = 1"   nghia la xe hoi  (Fatal)
+| | `obstacle TypeId = 1` nghĩa là |
+|---|---|
+| **Server nói** | Khúc gỗ — `Carried` |
+| **Client hiểu** | Xe hơi — `Fatal` |
 
-=> Client thay nguoi choi chet, server thay nguoi choi dang troi tren go
-```
+⇒ Client thấy người chơi **chết**, server thấy người chơi đang **trôi trên gỗ**.
 
 ### Giải pháp: bảng canonical
 
@@ -126,39 +126,40 @@ UStudentRushDecoratorSubsystem  (WorldSubsystem)
 
 `FStudentRushObstacleArchetype` — **một struct chứa cả gameplay lẫn hình ảnh**:
 
-```
-PHAN GAMEPLAY  (phai giong nhau o MOI theme)
-   ObstacleTypeId       <- khoa, quyet dinh TypeId
-   AllowedBand          Ground / Road / River
-   Nature               Static / Dynamic
-   Footprint            chiem may o
-   MovementAxis         chay ngang hay chay doc
-   MotionPatternClass   duong cong chuyen dong
-   Verdict, VerdictMask dung len thi sao
-   SpawnWeight          trong so chon ngau nhien
+**Phần gameplay** — phải giống nhau ở **mọi** theme:
 
-PHAN HINH ANH  (thay doi tu do theo theme)
-   StaticMeshVariants[]     khi Nature == Static
-   SkeletalMeshVariants[]   khi Nature == Dynamic
-```
+| Trường | Ý nghĩa |
+|---|---|
+| `ObstacleTypeId` | Khoá, quyết định TypeId |
+| `AllowedBand` | `Ground` / `Road` / `River` |
+| `Nature` | `Static` / `Dynamic` |
+| `Footprint` | Chiếm mấy ô |
+| `MovementAxis` | Chạy ngang hay chạy dọc |
+| `MotionPatternClass` | Đường cong chuyển động |
+| `Verdict`, `VerdictMask` | Đứng lên thì sao |
+| `SpawnWeight` | Trọng số chọn ngẫu nhiên |
+
+**Phần hình ảnh** — thay đổi tự do theo theme:
+
+| Trường | Dùng khi |
+|---|---|
+| `StaticMeshVariants[]` | `Nature == Static` |
+| `SkeletalMeshVariants[]` | `Nature == Dynamic` |
 
 Nhiều variant ⇒ hệ thống chọn ngẫu nhiên, tránh nhìn lặp.
 
 ### Đổi theme trong trận (nhiều người chơi)
 
-```
-Nguoi choi dan doi thu >= ThemeMilestoneRowInterval o
-   -> GameMode::CheckThemeMilestone()
-   -> DecoratorSubsystem::CheckThemeMilestone()
-   -> GameState->SetActiveThemeId(themeMoi, oCuaNguoiKichHoat)
-         ActiveThemeId  + ThemeOriginCell replicate CUNG MOT BUNCH
-   -> OnRep_ActiveThemeId (tren client)
-   -> DecoratorSubsystem::ApplyReplicatedTheme(id, originCell)
-         ApplyThemeInternal
-            -> RebuildActiveObstacleIndex
-            -> ban OnThemeChanged
-                  -> ObstacleSubsystem nap lai Types[] va dung lai lich
-                  -> GridVisualizer doi mesh o
+```mermaid
+flowchart TD
+    A["Người chơi dẫn đối thủ ≥ ThemeMilestoneRowInterval ô"] --> B["GameMode::CheckThemeMilestone()"]
+    B --> C["DecoratorSubsystem::CheckThemeMilestone()"]
+    C --> D["GameState→SetActiveThemeId(themeMới, ôCủaNgườiKíchHoạt)<br/><i>ActiveThemeId + ThemeOriginCell replicate cùng một bunch</i>"]
+    D --> E["OnRep_ActiveThemeId — trên client"]
+    E --> F["DecoratorSubsystem::ApplyReplicatedTheme(id, originCell)"]
+    F --> G["ApplyThemeInternal → RebuildActiveObstacleIndex"]
+    G -.->|"sự kiện OnThemeChanged"| H["ObstacleSubsystem<br/>nạp lại Types[] và dựng lại lịch"]
+    G -.->|"sự kiện OnThemeChanged"| I["GridVisualizer<br/>đổi mesh ô"]
 ```
 
 > **Vì sao tâm sóng là một *ô lưới*, không phải toạ độ world?**

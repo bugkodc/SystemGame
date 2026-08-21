@@ -12,26 +12,21 @@ description: "Vì sao chỉ replicate chunk seed và để client tự sinh lạ
 
 **Bài toán số học:**
 
-```
-Cua so dang hien thi: 30 hang x 10 o = 300 o
-Moi o mot gia tri occupancy
-
-Nguoi choi tien 1 hang -> cua so truot -> phai gui lai
-=> gui hang tram gia tri MOI VAI GIAY, cho MOI NGUOI CHOI
-```
+- Cửa sổ đang hiển thị: **30 hàng × 10 ô = 300 ô**, mỗi ô một giá trị occupancy.
+- Người chơi tiến 1 hàng ⇒ cửa sổ trượt ⇒ phải gửi lại.
+- Nghĩa là gửi **hàng trăm giá trị mỗi vài giây, cho mỗi người chơi**.
 
 Trên mobile, con số đó không chấp nhận được.
 
 **Giải pháp:**
 
-```
-Ban do duoc chia thanh cac "chunk", moi chunk 16 hang.
-Moi chunk co mot con so goi la SEED.
+Bản đồ được chia thành các **chunk**, mỗi chunk 16 hàng. Mỗi chunk có một con số gọi là **seed**.
 
-Server gui:  [ {chunk 2, seed 9003128}, {chunk 3, seed 4471902} ]
-
-Client nhan, roi chay DUNG CUNG MOT HAM sinh map ma server chay
-   -> ra ban do Y HET
+```mermaid
+flowchart LR
+    S["Server"] -->|"[ {chunk 2, seed 9003128},<br/>{chunk 3, seed 4471902} ]"| C["Client"]
+    C --> G["Chạy đúng cùng một hàm<br/>sinh map mà server chạy"]
+    G --> M["Bản đồ y hệt"]
 ```
 
 300 ô được truyền bằng **2 con số**.

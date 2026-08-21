@@ -14,13 +14,10 @@ game, đâu phải debug option?
 **Trả lời**: Vì ba cơ chế này **không thể đánh giá bằng cách nhìn code**. Chúng chỉ lộ ra giá trị
 khi mạng xấu, và mỗi cái sửa một triệu chứng **khác nhau**:
 
-```
-Nhan vat nguoi khac giat cuc
-   -> jitter buffer? hay mat goi? hay do khac?
-
-Ban chet oan tren van troi
-   -> rewind khong du xa? hay netclock lech? hay lich obstacle chua tinh?
-```
+| Triệu chứng | Nghi phạm |
+|---|---|
+| Nhân vật người khác giật cục | Jitter buffer? Hay mất gói? Hay thứ khác? |
+| Bạn chết oan trên ván trôi | Rewind không đủ xa? Hay netclock lệch? Hay lịch obstacle chưa tính? |
 
 Không có công tắc, cách duy nhất để biết là comment code lại rồi build lại — mất 10 phút mỗi lần
 thử, và không so sánh được trong **cùng một trận** với **cùng điều kiện mạng**.

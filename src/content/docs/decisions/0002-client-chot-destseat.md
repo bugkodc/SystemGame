@@ -16,12 +16,11 @@ phải an toàn hơn.
 
 Xem chuyện gì xảy ra khi server tự tính:
 
-```
-Ban bam luc  30.20s -> luc do dau khuc go o Lane 4, ban nham vao Lane 5 -> Offset = 1
-Server nhan  30.29s -> luc nay dau khuc go da troi sang Lane 5
-                       server tinh: ban dap Lane 5, dau go Lane 5 -> Offset = 0
-                       => LECH MOT O
-```
+| Thời điểm | Chuyện gì xảy ra |
+|---|---|
+| **30.20s** — bạn bấm | Lúc đó đầu khúc gỗ ở Lane 4, bạn nhắm vào Lane 5 ⇒ `Offset = 1` |
+| **30.29s** — server nhận | Đầu khúc gỗ đã trôi sang Lane 5. Server tính: bạn đáp Lane 5, đầu gỗ Lane 5 ⇒ `Offset = 0` |
+| **Kết quả** | **Lệch một ô** |
 
 Người chơi nhắm vào giữa khúc gỗ, nhưng server đặt họ ở mép. Hoặc tệ hơn: server thấy khúc gỗ đã
 trôi hẳn khỏi ô đích và kết luận người chơi rơi xuống nước — **chết oan**.
@@ -55,14 +54,18 @@ cửa sổ gian lận). Ping cao ⇒ server bị "mù", nhìn thấy ván đã t
 Client giải chỗ ngồi đích **một lần** tại thời điểm bấm, gửi kèm trong
 `FStudentRushMovePayload::DestSeat`. Server **ưu tiên dùng giá trị client khai** thay vì tự tính lại:
 
-```
-Server::ActivateAbility
-    DestSeat = ResolveSeatForCellFrom(target, origin, seat)     <- server tu giai
-    neu Payload.DestSeat.ObstacleId == DestSeat.ObstacleId:
-          DestSeat = Payload.DestSeat                            <- dung cua client
-    nguoc lai neu !DestSeat.IsValid():                           <- server mu
-          giai o tuong ung voi Payload.DestSeat
-          neu lech <= 1 o:  DUYET cua client
+Trong `Server::ActivateAbility`, server tự giải trước rồi đối chiếu:
+
+```mermaid
+flowchart TD
+    A["Server tự giải:<br/>DestSeat = ResolveSeatForCellFrom(target, origin, seat)"] --> B{"Cùng ObstacleId<br/>với Payload.DestSeat?"}
+    B -->|Có| C["Dùng DestSeat của client"]
+    B -->|Không| D{"DestSeat của server<br/>có hợp lệ không?"}
+    D -->|"Không — server mù"| E["Giải ô tương ứng với Payload.DestSeat"]
+    E --> F{"Lệch ≤ 1 ô?"}
+    F -->|Có| C
+    F -->|Không| G["Từ chối"]
+    D -->|Có| G
 ```
 
 Nguồn: [StudentRushGA_GridMove.cpp:160](../../Source/StudentRush/Private/Input/StudentRushGA_GridMove.cpp:160)

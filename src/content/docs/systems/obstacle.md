@@ -78,21 +78,26 @@ Mỗi khe được xê dịch ngẫu nhiên một chút (`SpawnSlotJitterFractio
 
 Khe 3, ở giây 12.4 (đã cộng jitter):
 
-```
-FRandomStream rieng cho khe nay (tu BandSeed + 3)
-   -> chon loai obstacle theo SpawnWeight -> "xe tai"
-   -> kiem tra co nhet vua khong:
-        cach xe truoc >= MinGapSeconds (4.0s)?     ✓
-        so xe dang song <= MaxConcurrentPerBand (3)? ✓
-        o vao khong bi chan?                        ✓
-   -> TAO Car:
-        ObstacleId   = 20*100 + 3 = 2003
-        SpawnTime    = 12.4
-        SpawnLane    = -2          (ngoai ria trai, de troi vao san)
-        Direction    = +1
-        StepDuration = 0.37
-        Verdict      = Fatal
-```
+`FRandomStream` riêng cho khe này, dựng từ `BandSeed + 3`, rồi chọn loại obstacle theo `SpawnWeight` — ra **"xe tải"**.
+
+**Kiểm tra có nhét vừa không:**
+
+| Điều kiện | Kết quả |
+|---|---|
+| Cách xe trước ≥ `MinGapSeconds` (4.0s)? | ✓ |
+| Số xe đang sống ≤ `MaxConcurrentPerBand` (3)? | ✓ |
+| Ô vào không bị chặn? | ✓ |
+
+**Tạo `Car`:**
+
+| Trường | Giá trị |
+|---|---|
+| `ObstacleId` | `20 × 100 + 3 = 2003` |
+| `SpawnTime` | `12.4` |
+| `SpawnLane` | `−2` — ngoài rìa trái, để trôi vào sân |
+| `Direction` | `+1` |
+| `StepDuration` | `0.37` |
+| `Verdict` | `Fatal` |
 
 Xong. **Đó là toàn bộ "chiếc xe"** — một mẩu dữ liệu. Không Actor, không tick, không replicate.
 
@@ -159,17 +164,15 @@ Chi tiết: [ADR-0004](/decisions/0004-obstacle-la-ham-thuan-cua-thoi-gian/).
 
 ### Sơ đồ
 
-```
-UStudentRushObstacleSubsystem  (WorldSubsystem, co Tick)
-   |
-   +-- FStudentRushObstacleView   View          <== DUNG CHUNG voi client
-   |      +-- Types[]   : cac loai obstacle cua theme dang bat
-   |      |               index trong mang nay chinh la TypeId
-   |      +-- Bands     : Map<BandStartRow, FStudentRushBandSchedule>
-   |
-   +-- StandingPlayers[]      (chi server, lam moi moi tick)
-   |
-   +-- OnObstacleHitPlayer   ->  GameMode  ->  Ruler
+```mermaid
+flowchart TD
+    S["UStudentRushObstacleSubsystem<br/><i>WorldSubsystem, có Tick</i>"]
+    S --> V["FStudentRushObstacleView<br/><b>dùng chung với client</b>"]
+    V --> T["Types[] — các loại obstacle của theme đang bật<br/><i>index trong mảng này chính là TypeId</i>"]
+    V --> B["Bands — Map&lt;BandStartRow, FStudentRushBandSchedule&gt;"]
+    S --> P["StandingPlayers[]<br/><i>chỉ server, làm mới mỗi tick</i>"]
+    S -.->|"sự kiện OnObstacleHitPlayer"| G["GameMode"]
+    G --> R["Ruler"]
 ```
 
 `FStudentRushObstacleView` được **cả server lẫn client dùng**. Server dùng để phân xử, client
@@ -205,12 +208,12 @@ Nguồn: [StudentRushBandSchedule.cpp:76](../../Source/StudentRush/Private/Gamep
 
 ### Cạm bẫy chết người: đọc lịch chưa tính
 
-```
-band chua duoc EnsureEvaluated
-   -> danh sach Car RONG
-   -> query o (48,5) tra ve "khong co gi"
-   -> ket hop voi occupancy Blocked_Water
-   -> KET LUAN: chet duoi
+```mermaid
+flowchart TD
+    A["Band chưa được EnsureEvaluated"] --> B["Danh sách Car rỗng"]
+    B --> C["Query ô (48,5) trả về 'không có gì'"]
+    C --> D["Kết hợp với occupancy Blocked_Water"]
+    D --> E["Kết luận: chết đuối"]
 ```
 
 Band rỗng **trông giống hệt** sông trống. Vì vậy mọi đường query đều phải đi qua
@@ -221,16 +224,17 @@ Band rỗng **trông giống hệt** sông trống. Vì vậy mọi đường qu
 `Tick` thoát ngay trên client
 ([StudentRushObstacleSubsystem.cpp:144](../../Source/StudentRush/Private/Gameplay/Obstacle/StudentRushObstacleSubsystem.cpp:144)):
 
-```
-Tick
- +- RefreshStandingPlayers()
- |     bo nguoi da chet  -> va XOA Seat cua ho
- |     bo nguoi dang bay -> cho ngoi dich do ability giu, chua den luot phan xu
- |
- +- AdvanceSimulation()
-       Now = NetSubsystem->Now()
-       View.EnsureEvaluated(Now)
-       cho tung nguoi dang dung: JudgePlayerAt(nguoi, Now)
+```mermaid
+flowchart TD
+    T["Tick"] --> R["RefreshStandingPlayers()"]
+    T --> A["AdvanceSimulation()"]
+
+    R --> R1["Bỏ người đã chết<br/>và <b>xoá Seat</b> của họ"]
+    R --> R2["Bỏ người đang bay<br/><i>chỗ ngồi đích do ability giữ,<br/>chưa đến lượt phân xử</i>"]
+
+    A --> A1["Now = NetSubsystem→Now()"]
+    A1 --> A2["View.EnsureEvaluated(Now)"]
+    A2 --> A3["Với từng người đang đứng:<br/>JudgePlayerAt(người, Now)"]
 ```
 
 > **Vì sao phải xoá Seat của người đã chết?** Vì trận vẫn chạy tiếp sau khi một người chết. Xác

@@ -15,22 +15,16 @@ một gói tin?*
 
 Cách thông thường trong Unreal là bắn một RPC: "nhân vật vừa nhảy từ A tới B".
 
-```
-RPC Reliable    -> mat goi thi engine gui lai
-                   nhung ca chuoi tin nhan SAU no bi ket cho
-                   => nhan vat dung hinh, roi vot len khi goi kia toi
-
-RPC Unreliable  -> mat goi thi MAT LUON cu nhay do
-                   => nhan vat dich chuyen tuc thoi tu A sang C
-```
+| Kiểu RPC | Mất gói thì sao | Người chơi thấy gì |
+|---|---|---|
+| **Reliable** | Engine gửi lại, nhưng cả chuỗi tin nhắn **sau** nó bị kẹt chờ | Nhân vật đứng hình, rồi vọt lên khi gói kia tới |
+| **Unreliable** | **Mất luôn** cú nhảy đó | Nhân vật dịch chuyển tức thời từ A sang C |
 
 Cách dự án dùng: một biến `NetState` mô tả **trạng thái hiện tại** ("nhân vật đang bay từ A tới B,
 cất cánh lúc 30.29s"). Engine tự gửi giá trị mới nhất.
 
-```
-Property replication -> mat goi thi lan sau nhan gia tri MOI NHAT
-                        => it animation hon, nhung VI TRI KHONG BAO GIO SAI
-```
+> **Property replication** — mất gói thì lần sau nhận **giá trị mới nhất**.
+> Ít animation hơn, nhưng **vị trí không bao giờ sai**.
 
 Điểm mấu chốt: **không có ngưỡng hỏng**. Mạng càng tệ thì hình ảnh càng kém mượt, nhưng không bao
 giờ đột nhiên sai hẳn.
@@ -39,12 +33,12 @@ giờ đột nhiên sai hẳn.
 
 Unreal mặc định gửi **từng biến riêng lẻ**. Nghĩa là:
 
-```
-Server co: Row = 48, Lane = 5
-Mang lam mat mot phan
-Client nhan duoc: Row = 48 (moi)  nhung  Lane = 3 (con cu)
-=> nhan vat hien ra o o (48,3) — mot o CHUA TUNG TON TAI
-```
+| Bước | Giá trị |
+|---|---|
+| Server có | `Row = 48`, `Lane = 5` |
+| Mạng làm mất một phần | — |
+| Client nhận được | `Row = 48` (mới) nhưng `Lane = 3` (còn cũ) |
+| Hậu quả | Nhân vật hiện ra ở ô `(48, 3)` — một ô **chưa từng tồn tại** |
 
 Dự án tự viết hàm `NetSerialize` để ghi cả struct thành một khối. Hoặc nhận đủ, hoặc không nhận gì.
 

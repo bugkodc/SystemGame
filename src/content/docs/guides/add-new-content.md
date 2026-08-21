@@ -57,14 +57,13 @@ Obstacle được khai báo **trong theme**, ở DataTable `DT_ThemeData`
 
 Dùng khi một obstacle nhiều ô có luật khác nhau theo từng ô. Ví dụ đoàn tàu 3 ô:
 
-```
-Footprint = (1, 3)
+Với `Footprint = (1, 3)` thì `VerdictMask = [ Fatal, Carried, Carried ]`:
 
-VerdictMask = [ Fatal, Carried, Carried ]
-                 ^        ^        ^
-              dau tau   toa 1    toa 2
-              dam chet  dung duoc
-```
+| Ô | Phần nào | `Verdict` | Nghĩa |
+|---|---|---|---|
+| 1 | Đầu tàu | `Fatal` | Đâm chết |
+| 2 | Toa 1 | `Carried` | Đứng được |
+| 3 | Toa 2 | `Carried` | Đứng được |
 
 Không có `VerdictMask` thì cả 3 ô dùng chung `Verdict`.
 
@@ -124,17 +123,20 @@ Thêm một hoặc nhiều **variant**. Nhiều variant ⇒ hệ thống chọn 
 
 Kiểm tra lại từng dòng:
 
-```
-[ ] ObstacleTypeId    giong het
-[ ] AllowedBand       giong het
-[ ] Footprint         giong het
-[ ] MovementAxis      giong het
-[ ] MotionPatternClass giong het
-[ ] Verdict           giong het
-[ ] VerdictMask       giong het
-[ ] SpawnWeight       giong het
-[ ] Mesh, Material    <- CHI DUOC DOI NHUNG CAI NAY
-```
+Phải **giống hệt** giữa mọi theme:
+
+- [ ] `ObstacleTypeId`
+- [ ] `AllowedBand`
+- [ ] `Footprint`
+- [ ] `MovementAxis`
+- [ ] `MotionPatternClass`
+- [ ] `Verdict`
+- [ ] `VerdictMask`
+- [ ] `SpawnWeight`
+
+**Chỉ được đổi:**
+
+- [ ] `Mesh`, `Material`
 
 ## Bước 3 — Bật thử
 
@@ -235,14 +237,14 @@ Kế thừa `AStudentRushRulerGas` — Actor `Abstract, Blueprintable`.
 
 Override những hook cần thiết (danh sách đầy đủ: [match-flow.md](/systems/match-flow/)):
 
-```
-CanStartMatch()                          duoc bat dau chua
-ShouldEliminateOnObstacleHit(...)        va obstacle co loai khong
-ShouldEliminateOnBorderCaught(...)       tuong bat co loai khong
-ShouldEndMatch()                         het tran chua
-ResolveResults()                         xep hang cuoi tran
-OnMatchStart() / OnMatchEnd()            bat/tat cac he thong
-```
+| Hook | Trả lời câu hỏi |
+|---|---|
+| `CanStartMatch()` | Được bắt đầu chưa? |
+| `ShouldEliminateOnObstacleHit(...)` | Va obstacle thì có loại không? |
+| `ShouldEliminateOnBorderCaught(...)` | Tường bắt thì có loại không? |
+| `ShouldEndMatch()` | Hết trận chưa? |
+| `ResolveResults()` | Xếp hạng cuối trận |
+| `OnMatchStart()` / `OnMatchEnd()` | Bật và tắt các hệ thống |
 
 Rồi gán vào một trong hai chỗ:
 

@@ -31,16 +31,16 @@ Có **ba** nơi khác nhau, và biết cái nào ở đâu tiết kiệm rất n
 
 Các mục trong Project Settings:
 
-```
-GridSystem        kich thuoc luoi, nhip xuat hien duong/song
-ObstacleSystem    mat do va toc do xe / van troi
-DifficultySystem  do kho tang theo tien do
-BorderSystem      tuong bien
-InputSystem       nguong vuot / cham
-DecoratorSystem   theme, skin, moc doi theme
-NetSystem         cong tac co che mang  <- KHONG phai knob gameplay, dung dung
-SaveSystem        slot save khi chay trong editor
-```
+| Mục | Chỉnh gì |
+|---|---|
+| `GridSystem` | Kích thước lưới, nhịp xuất hiện đường và sông |
+| `ObstacleSystem` | Mật độ và tốc độ xe, ván trôi |
+| `DifficultySystem` | Độ khó tăng theo tiến độ |
+| `BorderSystem` | Tường biên |
+| `InputSystem` | Ngưỡng vuốt và chạm |
+| `DecoratorSystem` | Theme, skin, mốc đổi theme |
+| `NetSystem` | Công tắc cơ chế mạng — **không** phải knob gameplay, đừng đụng |
+| `SaveSystem` | Slot save khi chạy trong editor |
 
 ---
 

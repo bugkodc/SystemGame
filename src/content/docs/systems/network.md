@@ -252,15 +252,12 @@ Chỉ áp dụng cho `SimulatedProxy`. Nhân vật của chính bạn không đi
 
 ## Vấn đề: gói tin tới không đều
 
-```
-Server gui deu:      hop1 ---- hop2 ---- hop3 ---- hop4
-                     (moi 0.35s mot cai)
+| | hop1 | hop2 | hop3 | hop4 |
+|---|---|---|---|---|
+| **Server gửi đều** — mỗi 0.35s | 0.00s | 0.35s | 0.70s | 1.05s |
+| **Client nhận không đều** — khoảng cách thật | 60ms | 80ms | **250ms!** | cùng lúc với hop3 |
 
-Client nhan khong deu:  hop1 -- hop2 ------------ hop3,hop4
-                        60ms   80ms    250ms!     cung luc
-
-Phat ngay khi nhan  =>  nhan vat: nhay, nhay, DUNG IM, vot 2 buoc
-```
+Phát ngay khi nhận ⇒ nhân vật: nhảy, nhảy, **đứng im**, rồi vọt 2 bước.
 
 ## Giải pháp: đệm rồi phát đều
 
@@ -408,13 +405,13 @@ Còn gọi là **lag compensation**.
 
 ## Vấn đề: server phân xử muộn hơn lúc bạn bấm
 
-```
-30.20s   ban bam. Tren man hinh ban: khuc go phu Lane 4,5,6. Ban nham Lane 5.
-30.29s   goi tin toi server. Luc nay khuc go da troi, phu Lane 5,6,7.
+| Thời điểm | Chuyện gì xảy ra |
+|---|---|
+| **30.20s** | Bạn bấm. Trên màn hình bạn: khúc gỗ phủ Lane 4, 5, 6 — bạn nhắm Lane 5. |
+| **30.29s** | Gói tin tới server. Lúc này khúc gỗ đã trôi, phủ Lane 5, 6, 7. |
 
-Server phan xu o 30.29 -> "Lane 5? cho do la NUOC" -> ban chet duoi
-Nhung tren man hinh ban ro rang da nhay trung go.
-```
+Server phân xử ở 30.29 ⇒ *"Lane 5? chỗ đó là **nước**"* ⇒ bạn chết đuối.
+Nhưng trên màn hình bạn thì rõ ràng đã nhảy trúng gỗ.
 
 ## Giải pháp
 

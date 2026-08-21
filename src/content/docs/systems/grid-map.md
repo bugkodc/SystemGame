@@ -68,30 +68,20 @@ graph LR
 
 Với Row 20 chẳng hạn:
 
-```
-a) Row nay thuoc loai gi?
-      RoadRowInterval = 20, RoadRowConsecutiveCount = 3
-      -> Row 20, 21, 22 la ROAD
-      -> Row 20 la Road
-
-b) Tao hang day du di duoc, nen = o mac dinh cua Road
-
-c) Rai obstacle tinh ngau nhien (dung ChunkRandom da seed)
-      Road khong cho rai obstacle tinh -> bo qua buoc nay
-      (Neu la Ground: rai cay/da theo ObstacleDensity = 0.3)
-
-d) Tinh xem con di duoc khong (ReachableMask)
-      Neu bit het duong -> QUAY LAI SUA hang truoc do
-```
+| Bước | Việc | Ví dụ cho Row 20 |
+|---|---|---|
+| **a** | Row này thuộc loại gì? | `RoadRowInterval = 20`, `RoadRowConsecutiveCount = 3` ⇒ Row 20, 21, 22 là **Road** |
+| **b** | Tạo hàng đầy đủ đi được | Nền = ô mặc định của Road |
+| **c** | Rải obstacle tĩnh ngẫu nhiên, dùng `ChunkRandom` đã seed | Road không cho rải obstacle tĩnh ⇒ bỏ qua bước này. Nếu là Ground thì rải cây/đá theo `ObstacleDensity = 0.3` |
+| **d** | Tính xem còn đi được không (`ReachableMask`) | Nếu bịt hết đường ⇒ **quay lại sửa** hàng trước đó |
 
 ### Bước 4 — gửi cho client... nhưng chỉ gửi seed
 
-```
-Server gui cho client:
-      [ {chunk 0, seed 8812004}, {chunk 1, seed 2449517}, {chunk 2, seed 9003128} ]
-
-Client nhan duoc, roi chay DUNG CUNG MOT HAM sinh map o Buoc 3
-      -> ra ban do y het server
+```mermaid
+flowchart LR
+    S["Server gửi cho client"] -->|"[ {chunk 0, seed 8812004},<br/>{chunk 1, seed 2449517},<br/>{chunk 2, seed 9003128} ]"| C["Client nhận được"]
+    C --> R["Chạy đúng cùng một hàm sinh map<br/>ở Bước 3"]
+    R --> M["Bản đồ y hệt server"]
 ```
 
 Toàn bộ nội dung 48 hàng × 10 ô = 480 ô, được truyền bằng **6 con số**.
@@ -169,16 +159,12 @@ và trận đấu chết đứng.
 Cơ chế: mỗi hàng mang theo một `ReachableMask` — mảng bool cho biết ô nào còn **đi tới được** từ
 hàng trước.
 
-```
-Row 49:  [ . . X . . . X . . . ]     . = di duoc
-         [ T T F T T T F T T T ]     Reachable
+| Hàng | Nội dung ô | `ReachableMask` |
+|---|---|---|
+| **Row 49** | `. . X . . . X . . .` — dấu chấm là đi được | `T T F T T T F T T T` |
+| **Row 50** | `X X X X X X X X X X` — **sinh ra bị bịt hết** | `F F F F F F F F F F` |
 
-Row 50:  [ X X X X X X X X X X ]     <- SINH RA BI BIT HET!
-         [ F F F F F F F F F F ]
-
-         => Thuat toan phat hien, QUAY LAI SUA:
-            mo mot o o Row 50 (hoac Row 49) de con duong di
-```
+Thuật toán phát hiện và **quay lại sửa**: mở một ô ở Row 50, hoặc ở Row 49, để còn đường đi.
 
 Việc "quay lại sửa" gọi là **retro-fix**, nằm trong `FStudentRushSeedGrowRetro`. Đây cũng là lý do
 hàm sinh hàng nhận vào cả mảng các hàng đã sinh trước đó — nó cần sửa được chúng.
@@ -192,41 +178,40 @@ Ngoài ra có hai loại hàng **luôn mở toang**:
 
 ### Luồng đầy đủ trên server
 
+**Lúc khởi tạo — `InitializeMap()`**
+
+- Chọn `ActiveMapSeed`, xoá sạch state cũ
+- Sinh tới `Row = RowsAhead + ChunkHeight` (20 + 16 = 36)
+- `RebuildClientVisuals()` — **bắt buộc**, vì map cũ đã không còn tồn tại
+
+**Khi người chơi tiến**
+
 ```
-InitializeMap()
-   chon ActiveMapSeed
-   xoa sach state cu
-   sinh toi Row = RowsAhead + ChunkHeight  (20 + 16 = 36)
-   RebuildClientVisuals()     <- BAT BUOC: map cu da khong con ton tai
-
-nguoi choi tien
-   -> RequestAdvance()
-   -> OnPlayerAdvanced()
-   -> EnsureGeneratedUpTo(RowCaoNhatCuaNguoiChoi + RowsAhead + ChunkHeight)
-
-moi lan can dong bo
-   -> SyncPlayerWindow(PC)
-        tinh cua so [Low, High] quanh TAT CA nguoi choi
-        gom danh sach chunk seed can thiet
-        ghi vao PC->GridStreamComponent->ActiveChunkSeeds     <- replicate tu day
-
-tuong bien di qua
-   -> TrimBehind(row)     cat bot dau mang
+RequestAdvance() → OnPlayerAdvanced()
+   → EnsureGeneratedUpTo(RowCaoNhấtCủaNgườiChơi + RowsAhead + ChunkHeight)
 ```
+
+**Mỗi lần cần đồng bộ — `SyncPlayerWindow(PC)`**
+
+- Tính cửa sổ `[Low, High]` quanh **tất cả** người chơi
+- Gom danh sách chunk seed cần thiết
+- Ghi vào `PC->GridStreamComponent->ActiveChunkSeeds` — **replicate từ đây**
+
+**Khi tường biên đi qua**
+
+`TrimBehind(row)` cắt bớt đầu mảng.
 
 > **Vì sao cửa sổ tính quanh *tất cả* người chơi, không chỉ người sở hữu?** Vì client phải mô
 > phỏng ván trôi cho **mọi** nhân vật nó nhìn thấy, không chỉ nhân vật của nó.
 
 ### Luồng trên client
 
-```
-OnRep_ActiveChunkSeeds
-   -> ApplyChunkSeedsToGrid()
-   -> ApplyReplicatedChunkSeeds(seeds)
-   -> EnsureClientGeneration()
-         lan dau: StartRowOffset = chunk thap nhat * ChunkHeight
-         sinh toi het chunk cao nhat da co seed
-   -> UpdateClientVisualWindow()    dung/thu hoi hinh anh o
+```mermaid
+flowchart TD
+    A["OnRep_ActiveChunkSeeds"] --> B["ApplyChunkSeedsToGrid()"]
+    B --> C["ApplyReplicatedChunkSeeds(seeds)"]
+    C --> D["EnsureClientGeneration()<br/>lần đầu: StartRowOffset = chunk thấp nhất × ChunkHeight<br/>sinh tới hết chunk cao nhất đã có seed"]
+    D --> E["UpdateClientVisualWindow()<br/>dựng và thu hồi hình ảnh ô"]
 ```
 
 Client chạy **đúng cùng** `EnsureGeneratedUpTo` như server.

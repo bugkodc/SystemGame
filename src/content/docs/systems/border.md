@@ -132,21 +132,22 @@ obstacle**. Chỉnh độ khó là chỉnh cả tốc độ obstacle lẫn tốc
 
 ### Luồng trên server
 
-```
-GameMode::StartPlaying
-   -> Ruler::OnMatchStart
-   -> BorderSubsystem::StartBorder()
-         chot State, dat Anchor
-         SpawnVisualizerIfNeeded()
-         GameState->SetBorderState(State)     <- replicate
-         hen timer 10Hz -> CheckCaughtPlayers()
+```mermaid
+flowchart TD
+    A["GameMode::StartPlaying"] --> B["Ruler::OnMatchStart"]
+    B --> C["BorderSubsystem::StartBorder()"]
+    C --> C1["chốt State, đặt Anchor"]
+    C --> C2["SpawnVisualizerIfNeeded()"]
+    C --> C3["GameState→SetBorderState(State)<br/><i>replicate</i>"]
+    C --> C4["hẹn timer 10Hz → CheckCaughtPlayers()"]
 
-CheckCaughtPlayers()   (moi 0.1 giay)
-   voi tung nguoi choi: neu Row cua ho <= vi tri tuong
-      va chua bi bat truoc do (AlreadyCaught)
-      -> ban OnBorderCaughtPlayer
-      -> GameMode::HandleBorderCaughtPlayer
-      -> Ruler::ShouldEliminateOnBorderCaught? -> EliminatePlayer(..., Border)
+    C4 --> D["CheckCaughtPlayers() — mỗi 0.1 giây<br/>với từng người chơi"]
+    D --> E{"Row của họ ≤ vị trí tường<br/>và chưa bị bắt trước đó?"}
+    E -->|Không| D
+    E -->|Có| F["bắn OnBorderCaughtPlayer"]
+    F --> G["GameMode::HandleBorderCaughtPlayer"]
+    G --> H{"Ruler::ShouldEliminateOnBorderCaught?"}
+    H -->|Có| I["EliminatePlayer(..., Border)"]
 ```
 
 > `AlreadyCaught` là một `TSet` chặn việc bắn sự kiện nhiều lần cho cùng một người.

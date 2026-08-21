@@ -88,35 +88,25 @@ Source/StudentRush/
 
 Theo dõi thứ tự này là hiểu được hệ thống nào phụ thuộc hệ thống nào.
 
-```
-1. Level Lv_Gas mo ra
-       |
-2. AStudentRushGameModeGas::InitGame
-       doc bang luat theo map, chon Ruler se dung
-       |
-3. AStudentRushGameModeGas::BeginPlay
-       |
-       +-- SpawnRuler()            tao AStudentRushRulerGas_Endless
-       |                           dang ky vao UStudentRushRulerSubsystemGas
-       |
-       +-- UStudentRushGridSubsystem::InitializeMap()
-                chon seed  ->  sinh cac hang dau tien
-                       |
-                       +-- ban tin OnRowsGenerated
-                              -> UStudentRushObstacleSubsystem lap lich obstacle
-                              -> AStudentRushGridVisualizer dung hinh anh o
-       |
-4. Moi nguoi choi ket noi
-       AStudentRushPlayerControllerGas::BeginPlay
-          dang ky vao GridSubsystem  (de server biet phai stream vung nao)
-          tao UStudentRushGridStreamComponent
-          gan Enhanced Input
-          tao AStudentRushHUD
-       |
-5. Tat ca bam Ready
-       GameMode -> Countdown -> Playing
-                                  |
-                                  +-- UStudentRushBorderSubsystem::StartBorder()
+```mermaid
+flowchart TD
+    L["1 · Level Lv_Gas mở ra"] --> I["2 · GameModeGas::InitGame<br/>đọc bảng luật theo map, chọn Ruler sẽ dùng"]
+    I --> B["3 · GameModeGas::BeginPlay"]
+
+    B --> R["SpawnRuler()<br/>tạo AStudentRushRulerGas_Endless<br/>đăng ký vào RulerSubsystemGas"]
+    B --> M["GridSubsystem::InitializeMap()<br/>chọn seed → sinh các hàng đầu tiên"]
+    M --> E["bắn tin OnRowsGenerated"]
+    E --> O["ObstacleSubsystem<br/>lập lịch obstacle"]
+    E --> V["GridVisualizer<br/>dựng hình ảnh ô"]
+
+    B --> P["4 · Mỗi người chơi kết nối<br/>PlayerControllerGas::BeginPlay"]
+    P --> P1["đăng ký vào GridSubsystem<br/><i>để server biết phải stream vùng nào</i>"]
+    P --> P2["tạo GridStreamComponent"]
+    P --> P3["gắn Enhanced Input"]
+    P --> P4["tạo AStudentRushHUD"]
+
+    P --> S["5 · Tất cả bấm Ready<br/>GameMode → Countdown → Playing"]
+    S --> W["BorderSubsystem::StartBorder()"]
 ```
 
 ---
