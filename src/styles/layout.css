@@ -4,15 +4,16 @@
  * Mặc định Starlight khoá cột nội dung ở 45rem và đẩy nó sang phải bằng
  * `margin-inline: <lớn> 0` để canh giữa so với **toàn** khung. Trên màn hình
  * 1920px, kết quả là chữ chỉ chiếm 720/1013px của khung nội dung, thừa 269px
- * bên trái nhưng chỉ 24px bên phải — nhìn lệch hẳn, và mục lục bên phải để lại
- * một mảng trống lớn.
+ * bên trái nhưng chỉ 24px bên phải — nhìn lệch hẳn.
  *
- * Ba chỉnh sửa dưới đây: nới cột chữ, canh giữa nó trong khung, và thu mục lục
- * lại đúng bề rộng nó cần.
+ * Nguyên tắc ở đây: **một bề rộng duy nhất cho mọi thứ**. Tiêu đề, đoạn văn,
+ * bảng, khối code và sơ đồ đều bắt đầu ở cùng một mép trái. Từng thử cho bảng
+ * và sơ đồ tràn rộng hơn cột chữ để tận dụng chỗ trống, nhưng mép trái thành
+ * răng cưa và trang nhìn lộn xộn hơn hẳn — cái giá đó không đáng.
  */
 
 :root {
-  /* 45rem → 54rem. Đủ rộng để dùng hết chỗ, vẫn dưới ngưỡng dòng quá dài. */
+  /* 45rem → 54rem: rộng hơn đáng kể, vẫn trong ngưỡng dòng dễ đọc. */
   --sl-content-width: 54rem;
 }
 
@@ -31,11 +32,6 @@
   }
 }
 
-/*
- * Trên màn hình rất rộng, cả bộ khung vẫn bám mép trái và để trống bên phải.
- * Nới thêm một nhịp — nhưng không nới quá, vì dòng chữ dài hơn ~110 ký tự thì
- * mắt khó bắt đầu dòng tiếp theo.
- */
 @media (min-width: 100rem) {
   :root {
     --sl-content-width: 58rem;
@@ -43,25 +39,12 @@
 }
 
 /*
- * Chữ giữ bề rộng dễ đọc; những thứ vốn cần chỗ thì được tràn ra ngoài cột.
- * Đây là cách dùng hết màn hình rộng mà không kéo dài dòng văn.
+ * Bảng rộng thì cuộn ngang trong khung của nó, không phá bố cục trang.
+ * Starlight đã bọc bảng trong wrapper cuộn được; đây chỉ là chốt lại để một
+ * bảng nhiều cột không đẩy cả trang tràn ngang.
  */
-@media (min-width: 96rem) {
-  .sl-markdown-content > .mmd-figure,
-  .sl-markdown-content > figure,
-  .sl-markdown-content > .expressive-code,
-  .sl-markdown-content > table,
-  .sl-markdown-content > svg {
-    /*
-     * `max(100%, ...)` là bắt buộc: không có nó, ở những bề rộng mà chỗ trống
-     * còn ít, biểu thức cho ra giá trị NHỎ hơn cột chữ và phần tử co lại rồi
-     * lệch sang phải.
-     */
-    width: max(100%, min(calc(100% + 11rem), calc(100vw - var(--sl-sidebar-width) - 23rem)));
-    max-width: none;
-    margin-inline: auto;
-    position: relative;
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
-  }
+.sl-markdown-content table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
 }
