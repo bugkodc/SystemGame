@@ -1,0 +1,141 @@
+{
+  "sidebar": [
+    {
+      "label": "Bắt đầu ở đây",
+      "items": [
+        {
+          "label": "Tổng quan",
+          "slug": "index"
+        },
+        {
+          "label": "Game này là gì",
+          "slug": "game-la-gi"
+        },
+        {
+          "label": "Từ điển thuật ngữ",
+          "slug": "glossary"
+        },
+        {
+          "label": "Kiến trúc C4",
+          "slug": "architecture"
+        }
+      ]
+    },
+    {
+      "label": "Hệ thống",
+      "items": [
+        {
+          "label": "1 · Bản đồ hệ thống",
+          "slug": "systems/architecture"
+        },
+        {
+          "label": "2 · Bản đồ & Lưới",
+          "slug": "systems/grid-map"
+        },
+        {
+          "label": "3 · Chướng ngại vật",
+          "slug": "systems/obstacle"
+        },
+        {
+          "label": "4 · Điều khiển & Input",
+          "slug": "systems/input"
+        },
+        {
+          "label": "5 · Di chuyển & Netcode",
+          "slug": "systems/movement-net"
+        },
+        {
+          "label": "6 · Mạng chuyên sâu",
+          "slug": "systems/network"
+        },
+        {
+          "label": "7 · Vòng đời trận đấu",
+          "slug": "systems/match-flow"
+        },
+        {
+          "label": "8 · Tường biên",
+          "slug": "systems/border"
+        },
+        {
+          "label": "9 · Theme & Skin",
+          "slug": "systems/theme-decorator"
+        },
+        {
+          "label": "10 · Lưu trữ dữ liệu",
+          "slug": "systems/save-data"
+        }
+      ]
+    },
+    {
+      "label": "Hướng dẫn",
+      "items": [
+        {
+          "label": "Onboarding",
+          "slug": "guides/onboarding"
+        },
+        {
+          "label": "Unreal primer",
+          "slug": "guides/unreal-primer"
+        },
+        {
+          "label": "Theo dấu một nước đi",
+          "slug": "guides/walkthrough-mot-nuoc-di"
+        },
+        {
+          "label": "Chỉnh gameplay",
+          "slug": "guides/tuning-gameplay"
+        },
+        {
+          "label": "Thêm nội dung mới",
+          "slug": "guides/add-new-content"
+        },
+        {
+          "label": "Debugging",
+          "slug": "guides/debugging"
+        }
+      ]
+    },
+    {
+      "label": "Tra cứu",
+      "items": [
+        {
+          "label": "Settings",
+          "slug": "reference/settings"
+        },
+        {
+          "label": "DataTable & Data Asset",
+          "slug": "reference/data-tables"
+        }
+      ]
+    },
+    {
+      "label": "Quyết định kiến trúc (ADR)",
+      "items": [
+        {
+          "label": "ADR-0001 · Seat",
+          "slug": "decisions/0001-seat-la-obstacle-id-va-offset"
+        },
+        {
+          "label": "ADR-0002 · DestSeat",
+          "slug": "decisions/0002-client-chot-destseat"
+        },
+        {
+          "label": "ADR-0003 · NetState",
+          "slug": "decisions/0003-netstate-serialize-nguyen-khoi"
+        },
+        {
+          "label": "ADR-0004 · Obstacle là hàm",
+          "slug": "decisions/0004-obstacle-la-ham-thuan-cua-thoi-gian"
+        },
+        {
+          "label": "ADR-0005 · Chunk seed",
+          "slug": "decisions/0005-replicate-chunk-seed-thay-vi-o-luoi"
+        },
+        {
+          "label": "ADR-0006 · Công tắc mạng",
+          "slug": "decisions/0006-ba-co-che-mang-la-cong-tac-bat-tat-duoc"
+        }
+      ]
+    }
+  ]
+}

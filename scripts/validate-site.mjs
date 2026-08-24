@@ -16,7 +16,6 @@ const requiredRoutes = [
   '/game-la-gi/',
   '/glossary/',
   '/architecture/',
-
   '/systems/architecture/',
   '/systems/grid-map/',
   '/systems/obstacle/',
@@ -27,23 +26,51 @@ const requiredRoutes = [
   '/systems/border/',
   '/systems/theme-decorator/',
   '/systems/save-data/',
-
   '/guides/onboarding/',
   '/guides/unreal-primer/',
   '/guides/walkthrough-mot-nuoc-di/',
   '/guides/tuning-gameplay/',
   '/guides/add-new-content/',
   '/guides/debugging/',
-
   '/reference/settings/',
   '/reference/data-tables/',
-
   '/decisions/0001-seat-la-obstacle-id-va-offset/',
   '/decisions/0002-client-chot-destseat/',
   '/decisions/0003-netstate-serialize-nguyen-khoi/',
   '/decisions/0004-obstacle-la-ham-thuan-cua-thoi-gian/',
   '/decisions/0005-replicate-chunk-seed-thay-vi-o-luoi/',
   '/decisions/0006-ba-co-che-mang-la-cong-tac-bat-tat-duoc/',
+
+  // Ảnh chụp đóng băng. Mỗi version phải có đủ bấy nhiêu route như Latest —
+  // thiếu một trang nghĩa là snapshot bị hụt và người đọc bản cũ gặp 404.
+  '/v1/',
+  '/v1/game-la-gi/',
+  '/v1/glossary/',
+  '/v1/architecture/',
+  '/v1/systems/architecture/',
+  '/v1/systems/grid-map/',
+  '/v1/systems/obstacle/',
+  '/v1/systems/input/',
+  '/v1/systems/movement-net/',
+  '/v1/systems/network/',
+  '/v1/systems/match-flow/',
+  '/v1/systems/border/',
+  '/v1/systems/theme-decorator/',
+  '/v1/systems/save-data/',
+  '/v1/guides/onboarding/',
+  '/v1/guides/unreal-primer/',
+  '/v1/guides/walkthrough-mot-nuoc-di/',
+  '/v1/guides/tuning-gameplay/',
+  '/v1/guides/add-new-content/',
+  '/v1/guides/debugging/',
+  '/v1/reference/settings/',
+  '/v1/reference/data-tables/',
+  '/v1/decisions/0001-seat-la-obstacle-id-va-offset/',
+  '/v1/decisions/0002-client-chot-destseat/',
+  '/v1/decisions/0003-netstate-serialize-nguyen-khoi/',
+  '/v1/decisions/0004-obstacle-la-ham-thuan-cua-thoi-gian/',
+  '/v1/decisions/0005-replicate-chunk-seed-thay-vi-o-luoi/',
+  '/v1/decisions/0006-ba-co-che-mang-la-cong-tac-bat-tat-duoc/',
 ];
 const failures = [];
 

@@ -5,6 +5,7 @@ import react from '@astrojs/react';
 import starlight from '@astrojs/starlight';
 import mermaid from 'astro-mermaid';
 import { LikeC4VitePlugin } from 'likec4/vite-plugin';
+import starlightVersions from 'starlight-versions';
 import rehypeBaseLinks from './src/rehype-base-links.mjs';
 import remarkSourceLinks from './src/remark-source-links.mjs';
 
@@ -104,6 +105,17 @@ export default defineConfig({
       ],
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/bugkodc/SystemGame' },
+      ],
+      plugins: [
+        starlightVersions({
+          // "Latest" là bản đang sống, sửa hằng ngày.
+          // Mỗi mục trong `versions` là một ảnh chụp ĐÓNG BĂNG: nội dung của nó
+          // nằm trong `src/content/docs/<slug>/` và không bao giờ được sửa nữa.
+          // Muốn chốt bản kế tiếp thì thêm `{ slug: 'v2' }` rồi chạy `npm run dev`
+          // một lần — plugin tự copy nội dung Latest hiện tại sang `v2/`.
+          current: { label: 'Latest' },
+          versions: [{ slug: 'v1' }],
+        }),
       ],
     }),
     mdx(),

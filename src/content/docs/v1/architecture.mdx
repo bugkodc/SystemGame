@@ -1,0 +1,180 @@
+---
+title: Kiến trúc C4
+description: Mô hình C4 của StudentRush — sơ đồ Context, Container và Component
+  đối chiếu trực tiếp với source.
+slug: v1/architecture
+---
+
+import DiagramView from '../../../components/DiagramView.tsx';
+
+export const base = import.meta.env.BASE_URL;
+
+export const links = {
+  'studentRush': '/v1/systems/architecture/',
+  'studentRush.match': '/v1/systems/match-flow/',
+  'studentRush.world': '/v1/systems/architecture/',
+  'studentRush.pawn': '/v1/systems/input/',
+  'studentRush.presentation': '/v1/systems/theme-decorator/',
+  'studentRush.dataLayer': '/v1/systems/save-data/',
+  'studentRush.content': '/v1/reference/data-tables/',
+  'studentRush.save': '/v1/systems/save-data/',
+  'studentRush.editor': '/v1/guides/debugging/',
+
+  'studentRush.match.gameMode': '/v1/systems/match-flow/',
+  'studentRush.match.gameState': '/v1/systems/match-flow/',
+  'studentRush.match.playerState': '/v1/systems/match-flow/',
+  'studentRush.match.ruler': '/v1/systems/match-flow/',
+
+  'studentRush.world.net': '/v1/systems/network/',
+  'studentRush.world.grid': '/v1/systems/grid-map/',
+  'studentRush.world.obstacle': '/v1/systems/obstacle/',
+  'studentRush.world.landing': '/v1/systems/obstacle/',
+  'studentRush.world.wall': '/v1/systems/border/',
+  'studentRush.world.difficulty': '/v1/reference/settings/',
+  'studentRush.world.decorator': '/v1/systems/theme-decorator/',
+
+  'studentRush.pawn.inputBuffer': '/v1/systems/input/',
+  'studentRush.pawn.playerController': '/v1/systems/movement-net/',
+  'studentRush.pawn.gridStream': '/v1/systems/grid-map/',
+  'studentRush.pawn.character': '/v1/systems/movement-net/',
+  'studentRush.pawn.abilities': '/v1/systems/input/',
+  'studentRush.pawn.movement': '/v1/systems/movement-net/',
+
+  'studentRush.presentation.gridVisualizer': '/v1/systems/grid-map/',
+  'studentRush.presentation.obstacleVisualizer': '/v1/systems/obstacle/',
+  'studentRush.presentation.borderVisualizer': '/v1/systems/border/',
+  'studentRush.presentation.actorPool': '/v1/systems/obstacle/',
+  'studentRush.presentation.hud': '/v1/systems/match-flow/',
+
+  'studentRush.dataLayer.playerData': '/v1/systems/save-data/',
+  'studentRush.dataLayer.saveSub': '/v1/systems/save-data/',
+};
+
+Trang này là **mô hình C4** của StudentRush: cùng một kiến trúc nhìn ở ba mức phóng,
+từ "ai dùng game này" xuống tới "class nào gọi class nào".
+
+Sơ đồ được viết bằng text trong [`likec4/v1/model.c4`](https://github.com/bugkodc/SystemGame/blob/main/likec4/current/model.c4)
+và compile lúc build. Model sai cú pháp hoặc trỏ tới element không tồn tại thì **build
+gãy** — không có chuyện sơ đồ trắng lặng lẽ lọt ra ngoài.
+
+Sơ đồ **kéo, thu phóng và bấm được**. Bấm vào một khối sẽ mở trang tài liệu của hệ
+thống đó. Bên dưới mỗi sơ đồ đều có link chữ tương đương — sơ đồ chỉ là phần tăng
+cường, không phải con đường duy nhất.
+
+:::caution[Đọc chiều mũi tên cho đúng]
+Mũi tên ở đây nghĩa là **"gọi / phụ thuộc vào"**, không phải "gửi dữ liệu cho". Mọi quan
+hệ đều được đối chiếu với `GetSubsystem<>`, delegate và lời gọi hàm trong
+`Source/StudentRush/`. Ba chỗ hay bị vẽ ngược:
+
+* `GameMode` gọi **xuống** Obstacle và Border, không phải chúng báo **lên** GameMode.
+  Hai subsystem đó không biết GameMode tồn tại.
+* `GridSubsystem` phụ thuộc `BorderSubsystem` (hỏi `GetTrimRow()`), không phải ngược lại.
+* `GridSubsystem` **không** đọc `NetSubsystem`. Sinh bản đồ là hàm thuần của
+  `(seed, row)` — không có trục thời gian nên không cần đồng hồ.
+:::
+
+:::note[Phạm vi]
+`Legacy/`, `V2/`, `NetSimple/`, `StepLock/` và `Config/` cố tình **không** có mặt trong
+mô hình này — xem bảng phân biệt ở [Bản đồ hệ thống](/v1/systems/architecture/).
+
+Ngược lại, `BackendSubsystem/Online/` (Nakama) **có** trong mô hình vì nó đang chạy
+thật, dù chưa trang tài liệu nào mô tả nó. Đó là một lỗ hổng đã biết của bộ docs này.
+:::
+
+## C1 · Bối cảnh
+
+Ai đụng vào hệ thống này, và hệ thống phụ thuộc dịch vụ ngoài nào.
+
+<DiagramView client:only="react" viewId="landscape" project="v1" base={base} label="Sơ đồ C4 mức 1 — bối cảnh hệ thống StudentRush" nodeLinks={links} />
+
+Ba nhóm người, ba đường vào khác nhau: người chơi vào bằng [input](/v1/systems/input/),
+designer vào bằng [bảng dữ liệu](/v1/reference/data-tables/), developer vào bằng
+[DevTools](/v1/guides/debugging/). Ngoài ra `UStudentRushNakamaSubsystem` nói chuyện với
+dịch vụ Nakama để xác thực và lưu session.
+
+## C2 · Container
+
+Năm khối theo trách nhiệm, không theo client/server — vì phần lớn code **chạy giống
+nhau ở cả hai bên**.
+
+<DiagramView client:only="react" viewId="containers" project="v1" base={base} label="Sơ đồ C4 mức 2 — các container của StudentRush" nodeLinks={links} />
+
+Khối đáng chú ý nhất là **Subsystem thế giới**. Nó không phải client, cũng không phải
+server, mà là cùng một bản code chạy hai nơi. Đó là lý do thứ đi qua dây mạng ngắn đến
+vậy: nếu hai máy dựng ra cùng một thế giới từ cùng một seed thì **không cần truyền thế
+giới**, chỉ cần truyền seed — [ADR-0005](/v1/decisions/0005-replicate-chunk-seed-thay-vi-o-luoi/).
+
+Đọc tiếp: [Luật trận đấu](/v1/systems/match-flow/) · [Người chơi và input](/v1/systems/input/) ·
+[Hiển thị](/v1/systems/theme-decorator/) · [Dữ liệu người chơi](/v1/systems/save-data/) ·
+[Bảng dữ liệu](/v1/reference/data-tables/)
+
+## C3 · Subsystem thế giới
+
+Bên trong khối dùng chung. Mọi hệ thống **có trục thời gian** đều đọc giờ qua một cửa
+duy nhất là `NetSubsystem::Now()`, và mọi phân xử sống chết đều đi qua một hàm duy nhất
+là `StudentRushResolveLanding()`.
+
+<DiagramView client:only="react" viewId="worldCore" project="v1" base={base} label="Sơ đồ C4 mức 3 — subsystem thế giới" nodeLinks={links} />
+
+Chú ý `GridSubsystem` đứng ngoài nhánh đồng hồ: nó sinh map từ `(seed, row)` nên không
+có gì để hỏi giờ. Nó lại **phụ thuộc** `BorderSubsystem` để biết cắt bỏ phần bản đồ nào
+phía sau.
+
+Hai chữ "duy nhất" ở trên là hai trong năm
+[luật không được phá](/v1/systems/architecture/#luật-không-được-phá).
+
+Đọc tiếp: [NetSubsystem](/v1/systems/network/) · [GridSubsystem](/v1/systems/grid-map/) ·
+[ObstacleSubsystem](/v1/systems/obstacle/) · [BorderSubsystem](/v1/systems/border/) ·
+[DecoratorSubsystem](/v1/systems/theme-decorator/) ·
+[DifficultySubsystem](/v1/reference/settings/)
+
+## C3 · Luật trận đấu
+
+Chỉ chạy trên server. Đây là tầng **gọi xuống** các subsystem thế giới.
+
+<DiagramView client:only="react" viewId="matchAuthority" project="v1" base={base} label="Sơ đồ C4 mức 3 — luật trận đấu phía server" nodeLinks={links} />
+
+`GameModeGas` là bên điều phối: nó gọi `InitializeMap()`, `StartBorder()`, chọn theme và
+hỏi Ruler. Vì sao lại tin client chốt ô đáp trước khi server duyệt:
+[ADR-0002](/v1/decisions/0002-client-chot-destseat/).
+
+Đọc tiếp: [Vòng đời trận đấu và Ruler](/v1/systems/match-flow/)
+
+## C3 · Người chơi và input
+
+Đường đi của một cú vuốt: hàng đợi đệm → ability → dự đoán → phân xử.
+
+<DiagramView client:only="react" viewId="playerLoop" project="v1" base={base} label="Sơ đồ C4 mức 3 — người chơi và input" nodeLinks={links} />
+
+`GridMovementComponent` là một class mang **ba vai trò** tuỳ role mạng: Authority chốt,
+AutonomousProxy dự đoán rồi hoà giải, SimulatedProxy nội suy. Client dự đoán để hiển
+thị, không phải để quyết định. Xem từng bước bằng số thật ở
+[Theo dấu một nước đi](/v1/guides/walkthrough-mot-nuoc-di/).
+
+Đọc tiếp: [InputBufferSubsystem](/v1/systems/input/) ·
+[GridMovementComponent](/v1/systems/movement-net/) ·
+[GridStreamComponent](/v1/systems/grid-map/)
+
+## C3 · Hiển thị
+
+Tầng chỉ đọc. Không có mũi tên nào đi ngược từ đây vào gameplay — đó là điều đáng kiểm
+tra mỗi khi thêm visualizer mới.
+
+<DiagramView client:only="react" viewId="presentationLayer" project="v1" base={base} label="Sơ đồ C4 mức 3 — tầng hiển thị" nodeLinks={links} />
+
+Đọc tiếp: [Theme và Skin](/v1/systems/theme-decorator/) ·
+[Obstacle](/v1/systems/obstacle/) · [Tường biên](/v1/systems/border/)
+
+## Sửa mô hình này thế nào
+
+Toàn bộ sơ đồ trên trang này đến từ một file duy nhất: `likec4/current/model.c4`.
+
+1. Sửa `model.c4` — thêm element, sửa quan hệ, hoặc thêm `view` mới.
+2. Nếu thêm view: truyền `viewId` mới vào một `<DiagramView />` trên trang này.
+3. Nếu thêm element cần bấm được: thêm ID đầy đủ của nó vào bảng `links` ở đầu trang.
+4. Chạy `npm run verify:root` và `npm run verify:subpath`.
+
+**Trước khi thêm một mũi tên, hãy tìm nó trong code.** Cách nhanh nhất là grep
+`GetSubsystem<UStudentRush` — phần lớn quan hệ giữa các subsystem lộ ra ngay ở đó.
+Một mũi tên vẽ theo trực giác mà không có trong source là cách chắc chắn nhất để biến
+tài liệu này thành thứ gây hiểu nhầm.

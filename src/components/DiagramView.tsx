@@ -9,8 +9,12 @@ type EngineModule = { LikeC4View: LikeC4ViewComponent };
 
 // Literal specifiers only: `likec4:react/*` is a virtual module resolved by the
 // LikeC4 Vite plugin, so a computed import cannot be statically analysed.
+// Listing them one by one is also what makes each version's diagram engine a
+// separate lazy chunk — a reader on v1 never downloads the Latest engine.
+// Cắt version mới: thêm một dòng ở đây, khớp với thư mục trong `likec4/`.
 const ENGINE_BY_PROJECT: Record<string, () => Promise<EngineModule>> = {
   current: () => import('likec4:react/current') as Promise<EngineModule>,
+  v1: () => import('likec4:react/v1') as Promise<EngineModule>,
 };
 
 interface Props {

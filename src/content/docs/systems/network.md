@@ -156,7 +156,11 @@ Với game mà mọi thứ là hàm của thời gian, cả hai đều không ch
 Offset giữa hai máy thực chất là **một hằng số vật lý** — nó không thay đổi theo mạng, mạng chỉ là kênh quan sát có nhiễu.
 
 Sai số của phép đo NTP là:
-\[\text{Error} = \frac{d_{out} - d_{in}}{2}\]
+
+> **Error = (d_out − d_in) / 2**
+>
+> `d_out` là thời gian gói đi, `d_in` là thời gian gói về.
+
 Nó bị chặn bởi nửa độ bất đối xứng của đường truyền. Khi RTT càng tiến gần về sàn vật lý lý tưởng, thời gian xếp hàng ở router bằng 0 → độ bất đối xứng gần như triệt tiêu hoàn toàn.
 
 ### Quy trình đo: Bắn 20Hz trong 5 giây (~100 mẫu)
